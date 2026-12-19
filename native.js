@@ -23,7 +23,11 @@ var NativeTimer = (function () {
     /** @type {RestTimerPlugin | null} */
     var plugin = Store.isNative() ? Capacitor.registerPlugin('RestTimer') : null;
 
-    function log(e) { console.error('[RestTimer]', e); }
+    function log(e) {
+        console.error('[RestTimer]', e);
+        // a failed start means no alarm at all: say so instead of failing silently
+        if (typeof window.showToast === 'function') window.showToast('Timer natif : ' + (e && e.message || e), 'error');
+    }
 
     return {
         available: !!plugin,

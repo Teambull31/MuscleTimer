@@ -50,13 +50,14 @@ public class RestTimerPlugin extends Plugin {
 
     private void doStart(PluginCall call) {
         String tag = call.getString("tag", "rest");
-        Double endAt = call.getDouble("endAt");
-        Integer total = call.getInt("total");
-        if (endAt == null || total == null) {
+        // Not call.getDouble/getInt: an epoch-ms timestamp arrives as a Long, which PluginCall.getDouble ignores (returns null)
+        long endAt = call.getData().optLong("endAt", 0);
+        int total = call.getData().optInt("total", 0);
+        if (endAt <= 0 || total <= 0) {
             call.reject("endAt and total are required");
             return;
         }
-        TimerScheduler.schedule(getContext(), tag, endAt.longValue(), total, call.getString("label", "Repos"));
+        TimerScheduler.schedule(getContext(), tag, endAt, total, call.getString("label", "Repos"));
         call.resolve();
     }
 
