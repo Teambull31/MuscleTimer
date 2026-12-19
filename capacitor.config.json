@@ -2,9 +2,6 @@
   "appId": "com.teambull.muscletimer",
   "appName": "MuscleTimer",
   "webDir": "www",
-  "android": {
-    "webContentsDebuggingEnabled": true
-  },
   "plugins": {
     "CapacitorSQLite": {
       "androidIsEncryption": false
