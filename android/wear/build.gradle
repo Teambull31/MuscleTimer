@@ -1,0 +1,33 @@
+apply plugin: 'com.android.application'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+
+android {
+    namespace = "com.teambull.muscletimer.wear"
+    compileSdk = rootProject.ext.compileSdkVersion
+
+    defaultConfig {
+        // Same applicationId and same signing key as the phone app: the Data Layer only links apps that match
+        applicationId "com.teambull.muscletimer"
+        minSdkVersion 30
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 1
+        versionName "1.0"
+    }
+
+    buildFeatures {
+        compose = true
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+        }
+    }
+}
+
+dependencies {
+    implementation 'androidx.activity:activity-compose:1.13.1'
+    implementation 'androidx.wear.compose:compose-material3:1.7.2'
+    implementation 'com.google.android.gms:play-services-wearable:20.0.1'
+}
