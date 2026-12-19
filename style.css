@@ -2219,3 +2219,12 @@ body.has-bg-image .bg-overlay {
     border-top: 1px solid rgba(255, 255, 255, 0.06);
     white-space: pre-line
 }
+
+/* === SAFE AREAS (Android edge-to-edge, notch) === */
+body {
+    padding-top: env(safe-area-inset-top, 0px)
+}
+
+.gear-btn {
+    top: calc(16px + env(safe-area-inset-top, 0px))
+}

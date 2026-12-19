@@ -107,8 +107,11 @@ var Store = (function () {
     var readyPromise = null;
     function ready() {
         if (readyPromise) return readyPromise;
-        backend = isNative() ? sqliteBackend(window.Capacitor.registerPlugin('CapacitorSQLite')) : webBackend;
-        readyPromise = backend.load();
+        // wrapped so a synchronous throw becomes a rejection the caller can report
+        readyPromise = Promise.resolve().then(function () {
+            backend = isNative() ? sqliteBackend(window.Capacitor.registerPlugin('CapacitorSQLite')) : webBackend;
+            return backend.load();
+        });
         return readyPromise;
     }
 

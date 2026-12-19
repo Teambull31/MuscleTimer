@@ -494,7 +494,8 @@
       showToast('Données exportées !', 'success');
     } catch (e) {
       if (/cancel/i.test(String(e && e.message))) return; // user closed the share sheet
-      showToast('Erreur lors de l\'export', 'error');
+      console.error('[Export]', e);
+      showToast('Erreur lors de l\'export : ' + (e && e.message || e), 'error');
     }
   }
 
@@ -542,6 +543,6 @@
     ProgressManager.init();
   }).catch((e) => {
     console.error('[Store] load failed', e);
-    showToast('Impossible de charger les données', 'error');
+    showToast('Impossible de charger les données : ' + (e && e.message || e), 'error');
   });
 })();
