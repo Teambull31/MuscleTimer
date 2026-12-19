@@ -324,9 +324,8 @@ const ProgressManager = (function () {
 
         dom.clearHistoryBtn.style.display = 'block';
 
-        // Show most recent first
-        const reversed = [...sessions].reverse();
-        list.innerHTML = reversed.map(session => {
+        // Sessions are stored most recent first
+        list.innerHTML = sessions.map(session => {
             const dateStr = formatDate(session.date);
             const volume = session.totalVolume || 0;
             const sets = session.totalSets || 0;
@@ -396,7 +395,7 @@ const ProgressManager = (function () {
 
         dom.clearHistoryBtn.addEventListener('click', () => {
             if (confirm('Supprimer tout l\'historique des séances ?')) {
-                try { localStorage.removeItem('muscle-timer-sessions'); } catch (e) { }
+                SessionManager.clearSessions();
                 renderHistory();
                 populateExerciseSelect();
                 if (chartInstance) { chartInstance.destroy(); chartInstance = null; }

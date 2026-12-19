@@ -9,11 +9,7 @@
     <meta name="theme-color" content="#0a0a1a">
     <title>MuscleTimer</title>
     <meta name="description" content="Chronomètre de repos intelligent et suivi de musculation.">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
-        rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script src="vendor/chart.umd.js"></script>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon-192.svg">
     <link rel="apple-touch-icon" href="icon-192.svg">
@@ -323,11 +319,12 @@
                 </svg><span>Progression</span></button>
         </nav>
     </div>
+    <script src="store.js"></script>
     <script src="exercises-db.js"></script>
     <script src="session.js"></script>
     <script src="progress.js"></script>
     <script src="app.js"></script>
-    <script>if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./service-worker.js').then(() => console.log('SW ok')).catch(e => console.log('SW fail', e)); }</script>
+    <script>if (!Store.isNative() && 'serviceWorker' in navigator) { navigator.serviceWorker.register('./service-worker.js').then(() => console.log('SW ok')).catch(e => console.log('SW fail', e)); }</script>
 </body>
 
 </html>

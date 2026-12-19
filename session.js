@@ -1,13 +1,18 @@
 /* Session Manager — Exercise logging, sets, volume tracking, recap */
 var SessionManager = (function () {
     'use strict';
-    var STORAGE_KEY = 'muscle-timer-sessions';
     var PRESETS_KEY = 'muscle-timer-presets';
+    var CURRENT_KEY = 'muscle-timer-current'; // in-progress session, survives the app being killed
     var sessionExercises = [];
     var sessionStart = null;
     var lastWeightUsed = {}; // Tracks last weight per exercise index for pre-filling
 
     function init() {
+        var current = Store.get(CURRENT_KEY);
+        if (current && current.exercises) {
+            sessionExercises = current.exercises;
+            sessionStart = current.sessionStart || null;
+        }
         document.getElementById('add-exercise-btn').addEventListener('click', openExerciseModal);
         document.getElementById('close-exercise-modal').addEventListener('click', closeExerciseModal);
         document.getElementById('exercise-modal').addEventListener('click', function (e) { if (e.target === this) closeExerciseModal(); });
@@ -35,6 +40,7 @@ var SessionManager = (function () {
         document.getElementById('save-preset-modal').addEventListener('click', function (e) { if (e.target === this) closeSavePresetModal(); });
         document.getElementById('confirm-save-preset').addEventListener('click', confirmSavePreset);
         document.getElementById('preset-name-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') confirmSavePreset(); });
+        if (sessionExercises.length) renderSession();
     }
 
     function buildMuscleFilter() {
@@ -115,7 +121,7 @@ var SessionManager = (function () {
     // ---- Personal Records ----
     function getHistoricalBest(exId) {
         try {
-            var sessions = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+            var sessions = Store.getSessions();
             var bestWeight = 0, bestVolume = 0;
             sessions.forEach(function (s) {
                 s.exercises.forEach(function (ex) {
@@ -147,7 +153,7 @@ var SessionManager = (function () {
         var isNewWeightPR = weight > historical.bestWeight && historical.bestWeight > 0;
         var isNewVolumePR = (weight * reps) > historical.bestVolume && historical.bestVolume > 0;
 
-        ex.sets.push({ weight: weight, reps: reps, isPR: isNewWeightPR || isNewVolumePR });
+        ex.sets.push({ id: Store.uuid(), weight: weight, reps: reps, isPR: isNewWeightPR || isNewVolumePR });
         lastWeightUsed[exIndex] = weight;
 
         if ((isNewWeightPR || isNewVolumePR) && typeof window.showToast === 'function') {
@@ -162,7 +168,13 @@ var SessionManager = (function () {
         renderSession();
     }
 
+    function persistCurrent() {
+        if (sessionExercises.length === 0) Store.remove(CURRENT_KEY);
+        else Store.set(CURRENT_KEY, { sessionStart: sessionStart, exercises: sessionExercises });
+    }
+
     function renderSession() {
+        persistCurrent();
         var list = document.getElementById('exercise-list');
         var empty = document.getElementById('session-empty');
         var stats = document.getElementById('session-stats');
@@ -345,6 +357,7 @@ var SessionManager = (function () {
 
         // Save session
         var session = {
+            id: Store.uuid(),
             date: new Date().toISOString(),
             duration: duration,
             notes: notes,
@@ -411,6 +424,7 @@ var SessionManager = (function () {
         }
 
         document.getElementById('recap-modal').classList.add('open');
+        resetSession(); // the session is saved: clearing it prevents saving it twice
     }
 
     function resetSession() {
@@ -423,34 +437,19 @@ var SessionManager = (function () {
     }
 
     function saveSession(session) {
-        try {
-            var sessions = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
-            sessions.unshift(session);
-            if (sessions.length > 100) sessions = sessions.slice(0, 100);
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
-        } catch (e) {
-            var msg = e.name === 'QuotaExceededError'
-                ? 'Stockage plein ! Exportez vos données avant de continuer.'
-                : 'Erreur de sauvegarde. Données non enregistrées.';
-            if (typeof window.showToast === 'function') window.showToast(msg, 'error');
-            console.error('[Session] Save error:', e);
-        }
+        Store.addSession(session); // failures are reported by Store with a toast
     }
 
-    function getSessions() {
-        try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch (e) { return []; }
-    }
+    function getSessions() { return Store.getSessions(); }
 
-    function clearSessions() {
-        try { localStorage.removeItem(STORAGE_KEY); } catch (e) { }
-    }
+    function clearSessions() { Store.clearSessions(); }
 
     // ---- PRESETS ----
     function getPresets() {
-        try { return JSON.parse(localStorage.getItem(PRESETS_KEY)) || []; } catch (e) { return []; }
+        return Store.get(PRESETS_KEY) || [];
     }
     function savePresets(presets) {
-        try { localStorage.setItem(PRESETS_KEY, JSON.stringify(presets)); } catch (e) { console.error('[Presets] Save error:', e); }
+        Store.set(PRESETS_KEY, presets);
     }
     function openPresetsModal() {
         renderPresetsList();

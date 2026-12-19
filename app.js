@@ -314,24 +314,22 @@
       theme: document.body.getAttribute('data-theme') || 'night',
       position: getCurrentPosition()
     };
-    try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (e) { }
+    Store.set(PREFS_KEY, prefs);
   }
 
   function saveBgImage(dataUrl) {
-    try {
-      if (dataUrl) localStorage.setItem(BG_KEY, dataUrl);
-      else localStorage.removeItem(BG_KEY);
-    } catch (e) { }
+    if (dataUrl) Store.set(BG_KEY, dataUrl);
+    else Store.remove(BG_KEY);
   }
 
   function loadPrefs() {
     try {
-      const prefs = JSON.parse(localStorage.getItem(PREFS_KEY));
+      const prefs = Store.get(PREFS_KEY);
       if (prefs) {
         if (prefs.theme) applyTheme(prefs.theme);
         if (prefs.position) applyPosition(prefs.position);
       }
-      const bgData = localStorage.getItem(BG_KEY);
+      const bgData = Store.get(BG_KEY);
       if (bgData) applyBgImage(bgData);
     } catch (e) { }
   }
@@ -465,27 +463,37 @@
   window.showToast = showToast;
 
   // ---- Export / Import data ----
-  const STORAGE_KEY_SESSIONS = 'muscle-timer-sessions';
   const STORAGE_KEY_PRESETS  = 'muscle-timer-presets';
 
-  function exportData() {
+  async function exportData() {
     try {
       const data = {
-        version: '3.0',
+        version: '3.1',
         exportedAt: new Date().toISOString(),
-        sessions: JSON.parse(localStorage.getItem(STORAGE_KEY_SESSIONS)) || [],
-        presets:  JSON.parse(localStorage.getItem(STORAGE_KEY_PRESETS))  || [],
-        prefs:    JSON.parse(localStorage.getItem(PREFS_KEY))             || {}
+        sessions: Store.getSessions(),
+        presets:  Store.get(STORAGE_KEY_PRESETS) || [],
+        prefs:    Store.get(PREFS_KEY)           || {}
       };
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const json = JSON.stringify(data, null, 2);
+      const fileName = 'muscletimer-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+      if (Store.isNative()) {
+        // <a download> does nothing in the Android WebView: write a file and open the share sheet
+        const Filesystem = Capacitor.registerPlugin('Filesystem');
+        const Share = Capacitor.registerPlugin('Share');
+        const res = await Filesystem.writeFile({ path: fileName, data: json, directory: 'CACHE', encoding: 'utf8' });
+        await Share.share({ title: fileName, url: res.uri });
+        return;
+      }
+      const blob = new Blob([json], { type: 'application/json' });
       const url  = URL.createObjectURL(blob);
       const a    = document.createElement('a');
       a.href     = url;
-      a.download = 'muscletimer-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+      a.download = fileName;
       a.click();
       URL.revokeObjectURL(url);
       showToast('Données exportées !', 'success');
     } catch (e) {
+      if (/cancel/i.test(String(e && e.message))) return; // user closed the share sheet
       showToast('Erreur lors de l\'export', 'error');
     }
   }
@@ -498,17 +506,18 @@
         const data = JSON.parse(ev.target.result);
         let imported = 0;
         if (Array.isArray(data.sessions)) {
-          localStorage.setItem(STORAGE_KEY_SESSIONS, JSON.stringify(data.sessions));
+          Store.replaceSessions(data.sessions); // adds missing ids (v3.0 files)
           imported += data.sessions.length;
         }
         if (Array.isArray(data.presets)) {
-          localStorage.setItem(STORAGE_KEY_PRESETS, JSON.stringify(data.presets));
+          Store.set(STORAGE_KEY_PRESETS, data.presets);
         }
         if (data.prefs && typeof data.prefs === 'object') {
-          localStorage.setItem(PREFS_KEY, JSON.stringify(data.prefs));
+          Store.set(PREFS_KEY, data.prefs);
         }
         showToast('Import réussi ! (' + imported + ' séances)\nRechargement...', 'success');
-        setTimeout(() => location.reload(), 1800);
+        // reload only once every write is on disk
+        Store.flush().then(() => setTimeout(() => location.reload(), 1800));
       } catch (err) {
         showToast('Fichier invalide ou corrompu', 'error');
       }
@@ -524,12 +533,15 @@
     e.target.value = '';
   });
 
-  // ---- Init ----
-  loadPrefs();
-  setRingProgress(0);
-  setFreeRingProgress(0);
-
-  // Initialize modules
-  SessionManager.init();
-  ProgressManager.init();
+  // ---- Init (after the store has loaded) ----
+  Store.ready().then(() => {
+    loadPrefs();
+    setRingProgress(0);
+    setFreeRingProgress(0);
+    SessionManager.init();
+    ProgressManager.init();
+  }).catch((e) => {
+    console.error('[Store] load failed', e);
+    showToast('Impossible de charger les données', 'error');
+  });
 })();
