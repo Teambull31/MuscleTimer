@@ -15,6 +15,8 @@ public class RestAlarmReceiver extends BroadcastReceiver {
         switch (action) {
             case TimerScheduler.ACTION_FIRE:
                 TimerScheduler.fire(ctx, tag);
+                PendingResult pending = goAsync(); // keeps the alarm's wakelock until the beep has played
+                TimerScheduler.beep(pending::finish);
                 break;
             case TimerScheduler.ACTION_STOP:
                 TimerScheduler.cancel(ctx, tag);
