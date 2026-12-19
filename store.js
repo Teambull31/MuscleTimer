@@ -73,8 +73,9 @@ var Store = (function () {
                     .then(function () {
                         return sql.execute({
                             database: DB, readonly: false, transaction: true,
-                            statements: 'CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY NOT NULL, value TEXT);' +
-                                'CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY NOT NULL, date TEXT NOT NULL, json TEXT NOT NULL);'
+                            // the Android plugin splits statements on ";\n" only: keep the newline
+                            statements: 'CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY NOT NULL, value TEXT);\n' +
+                                'CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY NOT NULL, date TEXT NOT NULL, json TEXT NOT NULL);\n'
                         });
                     })
                     .then(function () { return sql.query({ database: DB, statement: 'SELECT key, value FROM kv', values: [], readonly: false }); })
