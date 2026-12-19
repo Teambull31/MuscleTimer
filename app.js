@@ -23,12 +23,16 @@
   let timerInterval = null;
   let timerRemaining = 0;
   let timerTotal = 0;
+  let timerEndAt = 0;      // epoch ms: remaining time is always derived from it, so a frozen WebView never drifts
   let isRunning = false;
+  let restLabel = 'Repos'; // shown in the Android notification
+  let selectedRpe = null;  // tagged on the last logged set when the rest starts
 
   // Free timer state
   let freeTimerInterval = null;
   let freeTimerRemaining = 0;
   let freeTimerTotal = 0;
+  let freeTimerEndAt = 0;
   let freeTimerRunning = false;
 
   // ---- DOM refs ----
@@ -163,6 +167,8 @@
     rpeBtns.forEach(b => b.classList.toggle('selected', b.dataset.rpe === rpe));
     baseRestTime = RPE_MAP[rpe] || 0;
     selectedRestTime = baseRestTime;
+    selectedRpe = parseFloat(rpe);
+    restLabel = 'Repos · RPE ' + rpe;
     updateTimerDisplay();
     startBtn.disabled = false;
     timeAdjuster.classList.add('visible');
@@ -172,12 +178,25 @@
     feelingBtns.forEach(b => b.classList.toggle('selected', b.dataset.feeling === feeling));
     baseRestTime = FEELING_MAP[feeling] || 0;
     selectedRestTime = baseRestTime;
+    selectedRpe = null;
+    const feelingLabel = document.querySelector('.feeling-btn[data-feeling="' + feeling + '"] .feeling-label');
+    restLabel = 'Repos · ' + (feelingLabel ? feelingLabel.textContent : feeling);
     updateTimerDisplay();
     startBtn.disabled = false;
     timeAdjuster.classList.add('visible');
   }
 
   function adjustTime(delta) {
+    if (isRunning) {
+      // apply locally at once, then take the native value (it clamps the same way)
+      timerEndAt = Math.max(Date.now() + 1000, timerEndAt + delta * 1000);
+      timerTotal = Math.max(1, timerTotal + delta);
+      tickTimer();
+      NativeTimer.adjust('rest', delta).then(st => {
+        if (st.endAt) { timerEndAt = st.endAt; timerTotal = st.total; }
+      }).catch(() => { });
+      return;
+    }
     selectedRestTime = Math.max(15, Math.min(600, selectedRestTime + delta));
     updateTimerDisplay();
   }
@@ -198,25 +217,35 @@
   function startTimer() {
     if (isRunning) { cancelTimer(); return; }
     getAudioContext();
-    isRunning = true;
     timerTotal = selectedRestTime;
-    timerRemaining = selectedRestTime;
+    timerEndAt = Date.now() + selectedRestTime * 1000;
+    enterRunning();
+    NativeTimer.start('rest', timerEndAt, timerTotal, restLabel);
+    if (selectedRpe !== null) SessionManager.tagLastSetRpe(selectedRpe);
+  }
+
+  function enterRunning() {
+    isRunning = true;
     timerContainer.classList.add('running');
     timerContainer.classList.remove('finished');
     startText.textContent = 'ANNULER';
     startBtn.classList.add('cancel');
     disableSelectors(true);
+    clearInterval(timerInterval);
+    timerInterval = setInterval(tickTimer, 250);
+    tickTimer();
+  }
 
-    timerInterval = setInterval(() => {
-      timerRemaining--;
-      if (timerRemaining <= 0) { timerRemaining = 0; finishTimer(); }
-      timerDisplay.textContent = formatTime(timerRemaining);
-      timerLabel.textContent = 'Repos en cours';
-      setRingProgress(timerRemaining / timerTotal);
-    }, 1000);
+  function tickTimer() {
+    timerRemaining = Math.max(0, Math.ceil((timerEndAt - Date.now()) / 1000));
+    if (timerRemaining <= 0) { finishTimer(); return; }
+    timerDisplay.textContent = formatTime(timerRemaining);
+    timerLabel.textContent = 'Repos en cours';
+    setRingProgress(timerRemaining / timerTotal);
   }
 
   function cancelTimer() {
+    NativeTimer.stop('rest');
     clearInterval(timerInterval);
     timerInterval = null;
     isRunning = false;
@@ -239,7 +268,7 @@
     timerDisplay.textContent = '0:00';
     setRingProgress(0);
     disableSelectors(false);
-    await playDoubleBeep();
+    if (!NativeTimer.available) await playDoubleBeep(); // on Android the alarm notification rings and vibrates
     setTimeout(() => {
       timerContainer.classList.remove('finished');
       updateTimerDisplay();
@@ -249,10 +278,8 @@
   function disableSelectors(disabled) {
     rpeBtns.forEach(b => b.disabled = disabled);
     feelingBtns.forEach(b => b.disabled = disabled);
-    adjMinus.disabled = disabled;
-    adjPlus.disabled = disabled;
-    if (disabled) timeAdjuster.classList.remove('visible');
-    else if (selectedRestTime > 0) timeAdjuster.classList.add('visible');
+    // ±15 s stays usable during the rest: it then moves the end of the running timer
+    timeAdjuster.classList.toggle('visible', selectedRestTime > 0 || isRunning);
   }
 
   // ---- Settings / Personalization ----
@@ -357,8 +384,8 @@
   feelingBtns.forEach(btn => {
     btn.addEventListener('click', () => { if (!isRunning) selectFeeling(btn.dataset.feeling); });
   });
-  adjMinus.addEventListener('click', () => !isRunning && adjustTime(-15));
-  adjPlus.addEventListener('click', () => !isRunning && adjustTime(15));
+  adjMinus.addEventListener('click', () => adjustTime(-15));
+  adjPlus.addEventListener('click', () => adjustTime(15));
   startBtn.addEventListener('click', startTimer);
 
   // Settings
@@ -389,26 +416,34 @@
     const total = mins * 60 + secs;
     if (total <= 0) { freeMinInput.focus(); return; }
     getAudioContext();
-    freeTimerRunning = true;
     freeTimerTotal = total;
-    freeTimerRemaining = total;
+    freeTimerEndAt = Date.now() + total * 1000;
+    enterFreeRunning();
+    NativeTimer.start('free', freeTimerEndAt, total, 'Timer libre');
+  }
+
+  function enterFreeRunning() {
+    freeTimerRunning = true;
     freeTimerRingWrap.classList.add('running');
     freeTimerRingWrap.classList.remove('finished');
     freeStartBtn.textContent = '■ STOP';
     freeStartBtn.classList.add('cancel');
     freeTimerInputs.style.opacity = '0.4';
     freeTimerInputs.style.pointerEvents = 'none';
-    setFreeRingProgress(1);
+    clearInterval(freeTimerInterval);
+    freeTimerInterval = setInterval(tickFreeTimer, 250);
+    tickFreeTimer();
+  }
+
+  function tickFreeTimer() {
+    freeTimerRemaining = Math.max(0, Math.ceil((freeTimerEndAt - Date.now()) / 1000));
+    if (freeTimerRemaining <= 0) { finishFreeTimer(); return; }
     freeTimerDisplay.textContent = formatTime(freeTimerRemaining);
-    freeTimerInterval = setInterval(() => {
-      freeTimerRemaining--;
-      if (freeTimerRemaining <= 0) { freeTimerRemaining = 0; finishFreeTimer(); return; }
-      freeTimerDisplay.textContent = formatTime(freeTimerRemaining);
-      setFreeRingProgress(freeTimerRemaining / freeTimerTotal);
-    }, 1000);
+    setFreeRingProgress(freeTimerRemaining / freeTimerTotal);
   }
 
   function cancelFreeTimer() {
+    NativeTimer.stop('free');
     clearInterval(freeTimerInterval);
     freeTimerInterval = null;
     freeTimerRunning = false;
@@ -433,7 +468,7 @@
     freeTimerInputs.style.pointerEvents = '';
     freeTimerDisplay.textContent = '0:00';
     setFreeRingProgress(0);
-    await playDoubleBeep();
+    if (!NativeTimer.available) await playDoubleBeep();
     setTimeout(() => {
       freeTimerRingWrap.classList.remove('finished');
       freeTimerDisplay.textContent = '--:--';
@@ -441,6 +476,32 @@
   }
 
   freeStartBtn.addEventListener('click', startFreeTimer);
+
+  // ---- Native timer sync ----
+  // The native side is the truth while the app is in the background: the alarm may have rung, or the
+  // notification buttons may have stopped / moved the timer. Re-read it whenever we may be out of date.
+  async function syncTimers() {
+    if (!NativeTimer.available) return;
+    const [rest, free] = await Promise.all([NativeTimer.getState('rest'), NativeTimer.getState('free')]);
+    if (rest.endAt) {
+      timerEndAt = rest.endAt;
+      timerTotal = rest.total;
+      if (!isRunning) enterRunning(); // app was killed during the rest: pick it up again
+    } else if (isRunning) {
+      if (Date.now() >= timerEndAt - 1000) finishTimer(); else cancelTimer();
+    }
+    if (free.endAt) {
+      freeTimerEndAt = free.endAt;
+      freeTimerTotal = free.total;
+      if (!freeTimerRunning) enterFreeRunning();
+    } else if (freeTimerRunning) {
+      if (Date.now() >= freeTimerEndAt - 1000) finishFreeTimer(); else cancelFreeTimer();
+    }
+  }
+  NativeTimer.onChange(() => syncTimers().catch(e => console.error('[RestTimer] sync', e)));
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) syncTimers().catch(e => console.error('[RestTimer] sync', e));
+  });
 
   // ---- Toast notifications ----
   function showToast(message, type) {
@@ -541,6 +602,7 @@
     setFreeRingProgress(0);
     SessionManager.init();
     ProgressManager.init();
+    return syncTimers();
   }).catch((e) => {
     console.error('[Store] load failed', e);
     showToast('Impossible de charger les données : ' + (e && e.message || e), 'error');

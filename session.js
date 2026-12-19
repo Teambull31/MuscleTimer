@@ -6,6 +6,7 @@ var SessionManager = (function () {
     var sessionExercises = [];
     var sessionStart = null;
     var lastWeightUsed = {}; // Tracks last weight per exercise index for pre-filling
+    var lastSet = null;      // last set logged, gets the RPE of the rest that follows
 
     function init() {
         var current = Store.get(CURRENT_KEY);
@@ -153,7 +154,8 @@ var SessionManager = (function () {
         var isNewWeightPR = weight > historical.bestWeight && historical.bestWeight > 0;
         var isNewVolumePR = (weight * reps) > historical.bestVolume && historical.bestVolume > 0;
 
-        ex.sets.push({ id: Store.uuid(), weight: weight, reps: reps, isPR: isNewWeightPR || isNewVolumePR });
+        lastSet = { id: Store.uuid(), weight: weight, reps: reps, isPR: isNewWeightPR || isNewVolumePR };
+        ex.sets.push(lastSet);
         lastWeightUsed[exIndex] = weight;
 
         if ((isNewWeightPR || isNewVolumePR) && typeof window.showToast === 'function') {
@@ -431,6 +433,7 @@ var SessionManager = (function () {
         sessionExercises = [];
         sessionStart = null;
         lastWeightUsed = {};
+        lastSet = null;
         var notesEl = document.getElementById('session-notes');
         if (notesEl) notesEl.value = '';
         renderSession();
@@ -534,5 +537,14 @@ var SessionManager = (function () {
         };
     }
 
-    return { init: init, getSessions: getSessions, clearSessions: clearSessions };
+    // Called when a rest timer starts in RPE mode: the RPE describes the set just done.
+    function tagLastSetRpe(rpe) {
+        if (!lastSet || lastSet.rpe !== undefined) return;
+        var stillThere = sessionExercises.some(function (ex) { return ex.sets.indexOf(lastSet) !== -1; });
+        if (!stillThere) return;
+        lastSet.rpe = rpe;
+        persistCurrent();
+    }
+
+    return { init: init, getSessions: getSessions, clearSessions: clearSessions, tagLastSetRpe: tagLastSetRpe };
 })();
