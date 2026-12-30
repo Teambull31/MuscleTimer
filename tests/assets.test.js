@@ -78,3 +78,21 @@ test('end of rest vibrates in the browser, where vibration exists', () => {
     const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
     assert.match(app, /if \(!NativeTimer\.available\) \{[^}]*navigator\.vibrate\?\.\(/);
 });
+
+test('grey text stays readable on every theme (WCAG 4.5:1)', () => {
+    const css = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
+    const lum = c => [0.2126, 0.7152, 0.0722].reduce((sum, k, i) => {
+        const v = c[i] / 255;
+        return sum + k * (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    }, 0);
+    const backgrounds = [...css.matchAll(/--bg-(?:primary|secondary):\s*#([0-9a-f]{6})/g)]
+        .map(m => [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16)));
+    for (const name of ['muted', 'secondary']) {
+        const [r, g, b, a] = css.match(new RegExp(`--text-${name}:\\s*rgba\\(([^)]+)\\)`))[1].split(',').map(Number);
+        for (const bg of backgrounds) {
+            const text = [r, g, b].map((v, i) => a * v + (1 - a) * bg[i]);
+            const ratio = (lum(text) + 0.05) / (lum(bg) + 0.05);
+            assert.ok(ratio >= 4.5, `${name} on ${bg}: ${ratio.toFixed(2)}`);
+        }
+    }
+});

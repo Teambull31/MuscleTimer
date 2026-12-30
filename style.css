@@ -28,8 +28,8 @@
     --accent-glow: rgba(124, 92, 252, 0.4);
     --accent-secondary: #ff6b6b;
     --text-primary: #f0f0f5;
-    --text-secondary: rgba(240, 240, 245, 0.55);
-    --text-muted: rgba(240, 240, 245, 0.3);
+    --text-secondary: rgba(240, 240, 245, 0.72);
+    --text-muted: rgba(240, 240, 245, 0.55);
     --border: rgba(255, 255, 255, 0.08);
     --ring-bg: rgba(255, 255, 255, 0.06);
     --ring-active: var(--accent);
