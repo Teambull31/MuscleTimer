@@ -224,17 +224,18 @@
     if (selectedRpe !== null) SessionManager.tagLastSetRpe(selectedRpe);
   }
 
-  // The screen stays on during the rest, where the browser allows it
+  // The screen stays on while either timer runs, where the browser allows it
   let screenLock = null;
   async function keepScreenOn() {
     try {
       const lock = await navigator.wakeLock?.request('screen');
       if (!lock) return;
-      if (!isRunning || (screenLock && !screenLock.released)) lock.release();
+      if (!(isRunning || freeTimerRunning) || (screenLock && !screenLock.released)) lock.release();
       else screenLock = lock;
     } catch { } // refused (low battery, page hidden): the rest goes on without it
   }
   function releaseScreen() {
+    if (isRunning || freeTimerRunning) return; // the other timer still needs it
     screenLock?.release();
     screenLock = null;
   }
@@ -445,6 +446,7 @@
 
   function enterFreeRunning() {
     freeTimerRunning = true;
+    keepScreenOn();
     freeTimerRingWrap.classList.add('running');
     freeTimerRingWrap.classList.remove('finished');
     freeStartBtn.textContent = '■ STOP';
@@ -468,6 +470,7 @@
     clearInterval(freeTimerInterval);
     freeTimerInterval = null;
     freeTimerRunning = false;
+    releaseScreen();
     freeTimerRingWrap.classList.remove('running', 'finished');
     freeStartBtn.textContent = '▶ START';
     freeStartBtn.classList.remove('cancel');
@@ -481,6 +484,7 @@
     clearInterval(freeTimerInterval);
     freeTimerInterval = null;
     freeTimerRunning = false;
+    releaseScreen();
     freeTimerRingWrap.classList.remove('running');
     freeTimerRingWrap.classList.add('finished');
     freeStartBtn.textContent = '▶ START';
@@ -489,7 +493,10 @@
     freeTimerInputs.style.pointerEvents = '';
     freeTimerDisplay.textContent = '0:00';
     setFreeRingProgress(0);
-    if (!NativeTimer.available) await playDoubleBeep();
+    if (!NativeTimer.available) {
+      navigator.vibrate?.([200, 100, 200]);
+      await playDoubleBeep();
+    }
     setTimeout(() => {
       freeTimerRingWrap.classList.remove('finished');
       freeTimerDisplay.textContent = '--:--';
@@ -522,7 +529,7 @@
   NativeTimer.onChange(() => syncTimers().catch(e => console.error('[RestTimer] sync', e)));
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;
-    if (isRunning) keepScreenOn(); // the browser drops the lock when the page is hidden
+    if (isRunning || freeTimerRunning) keepScreenOn(); // the browser drops the lock when the page is hidden
     syncTimers().catch(e => console.error('[RestTimer] sync', e));
   });
 

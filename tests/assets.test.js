@@ -111,5 +111,5 @@ test('motion: the icon of the tab just opened bounces', () => {
 test('the screen is held during the rest and released after it', () => {
     const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
     assert.match(app, /wakeLock\?\.request\('screen'\)/);
-    assert.equal(app.match(/^    releaseScreen\(\);/gm).length, 2); // cancel and finish
+    assert.equal(app.match(/^    releaseScreen\(\);/gm).length, 4); // cancel and finish, both timers
 });
