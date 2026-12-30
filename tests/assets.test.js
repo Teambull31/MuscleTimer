@@ -58,3 +58,10 @@ test('Android backups keep the history but never the login', () => {
 test('the notice at the old address points to the real new one', () => {
     assert.match(html, /href="https:\/\/muscletimer\.teambull31\.workers\.dev\/">Nouvelle adresse</);
 });
+
+test('motion: tabs and buttons react, and "reduce motion" is respected', () => {
+    const css = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
+    assert.match(css, /\.tab-content\.active\s*\{[^}]*animation:\s*fadeIn/);
+    assert.match(css, /button:not\(:disabled\):active\s*\{[^}]*scale:/);
+    assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
+});

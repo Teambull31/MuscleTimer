@@ -128,7 +128,8 @@ body.has-bg-image .bg-overlay {
 }
 
 .tab-content.active {
-    display: block
+    display: block;
+    animation: fadeIn .2s ease-out
 }
 
 .tab-scroll {
@@ -2367,4 +2368,26 @@ body {
 
 .gear-btn {
     top: calc(16px + env(safe-area-inset-top, 0px))
+}
+
+/* === MOTION === */
+button {
+    -webkit-tap-highlight-color: transparent
+}
+
+/* `scale`, not `transform`: it adds to the lift and hover effects above */
+button:not(:disabled):active {
+    scale: .96
+}
+
+/* The end-of-rest pulse stops too: the colour, the sound and the vibration still say it */
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important
+    }
 }
