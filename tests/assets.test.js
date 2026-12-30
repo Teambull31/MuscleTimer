@@ -65,3 +65,11 @@ test('motion: tabs and buttons react, and "reduce motion" is respected', () => {
     assert.match(css, /button:not\(:disabled\):active\s*\{[^}]*scale:/);
     assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
 });
+
+test('buttons used mid-set are at least 44px', () => {
+    const css = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
+    for (const name of ['adj-btn', 'add-set-btn', 'close-btn']) {
+        const rule = css.match(new RegExp(`^\\.${name}\\s*\\{[^}]*\\}`, 'm'))[0];
+        assert.ok(Number(rule.match(/\bheight:\s*(\d+)px/)[1]) >= 44, name);
+    }
+});

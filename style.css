@@ -513,7 +513,7 @@ body.has-bg-image .bg-overlay {
 
 .adj-btn {
     width: 56px;
-    height: 32px;
+    height: 44px;
     border: 1px solid var(--border);
     border-radius: 8px;
     background: var(--bg-card);
@@ -819,8 +819,8 @@ body.has-bg-image .bg-overlay {
 }
 
 .add-set-btn {
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     border: none;
     border-radius: 10px;
     background: var(--accent);
@@ -977,8 +977,8 @@ body.has-bg-image .bg-overlay {
 }
 
 .close-btn {
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
     border: 1px solid var(--border);
     border-radius: 10px;
     background: var(--bg-card);
