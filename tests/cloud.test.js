@@ -8,11 +8,13 @@ const seconds = s => Math.floor(Date.now() / 1000) + s;
 const fast = (f, ms, ...a) => setTimeout(f, ms / 100, ...a);
 const FastAbort = Object.create(AbortSignal, { timeout: { value: ms => { const c = new AbortController(); fast(() => c.abort(new DOMException('too long', 'TimeoutError')), ms); return c.signal; } } });
 
+const part = o => Buffer.from(JSON.stringify(o)).toString('base64url');
+const loginUntil = expires => ({ access_token: `${part({ alg: 'HS256' })}.${part({ sub: ME, exp: expires })}.x`, refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: expires, user: { id: ME, email: 'sam@example.com' } });
+
 // answer({ method, path, query, body }) -> [status, json], or 'silent', or 'cut'
-async function device(answer, { login = true, expires = seconds(3600) } = {}) {
+async function device(answer, { login = true, expires = seconds(3600), ...env } = {}) {
   const storage = memoryStorage(), calls = [], errors = [];
-  const part = o => Buffer.from(JSON.stringify(o)).toString('base64url');
-  if (login) storage.setItem('muscle-timer-login', JSON.stringify({ access_token: `${part({ alg: 'HS256' })}.${part({ sub: ME, exp: expires })}.x`, refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: expires, user: { id: ME, email: 'sam@example.com' } }));
+  if (login) storage.setItem('muscle-timer-login', JSON.stringify(loginUntil(expires)));
   const fetch = (url, options = {}) => {
     const u = new URL(url), call = { method: options.method || 'GET', origin: u.origin, path: u.pathname, query: Object.fromEntries(u.searchParams), headers: new Headers(options.headers), body: options.body ? JSON.parse(options.body) : null };
     calls.push(call);
@@ -21,7 +23,7 @@ async function device(answer, { login = true, expires = seconds(3600) } = {}) {
     if (reply === 'silent') return new Promise((_, no) => options.signal?.addEventListener('abort', () => no(options.signal.reason)));
     return Promise.resolve(new Response(reply[1] === undefined ? null : JSON.stringify(reply[1]), { status: reply[0], headers: { 'content-type': 'application/json', 'x-supabase-api-version': '2024-01-01' } }));
   };
-  const app = load(['vendor/supabase.js', 'store.js', 'cloud.js'], { storage, fetch, setTimeout: fast, AbortSignal: FastAbort, console: { ...console, error: (...a) => errors.push(a), warn() { } } });
+  const app = load(['vendor/supabase.js', 'store.js', 'cloud.js'], { storage, fetch, setTimeout: fast, AbortSignal: FastAbort, console: { ...console, error: (...a) => errors.push(a), warn() { } }, ...env });
   await app.Store.ready();
   return Object.assign(app, { calls, errors, storage });
 }
@@ -62,6 +64,44 @@ test('an expired login: kept while the server is unreachable, "reconnect" once i
   await assert.rejects(revoked.Cloud.currentUser(), code('reconnect'));
   await assert.rejects((await device(() => [401, { code: 'PGRST301' }])).Cloud.list(ME), code('reconnect'));
   await assert.rejects((await device(() => 'cut', { login: false })).Cloud.currentUser(), code('reconnect'));
+});
+
+test('the login expired while there was no network: the first request goes through once it is back', async () => {
+  let time = Date.now(), up = true;
+  const navigator = { onLine: true }, ticks = []; // what the client would do by itself every 30 seconds
+  const { Cloud } = await device(({ path }) => !up ? 'cut' : path.endsWith('/token') ? [200, loginUntil(Math.floor(time / 1000) + 3600)] : [200, []],
+    { now: () => time, navigator, setInterval: f => { ticks.push(f); return 0; } });
+  await Cloud.list(ME);
+  up = navigator.onLine = false; time += 7200000;
+  for (const tick of ticks) await tick();
+  await assert.rejects(Cloud.currentUser(), code('offline'));
+  up = navigator.onLine = true;
+  assert.equal((await Cloud.currentUser()).id, ME);
+});
+
+test('the login expired and the server was unreachable: the next try asks it again', async () => {
+  let up = false;
+  const { Cloud } = await device(() => up ? [200, loginUntil(seconds(3600))] : 'cut', { expires: seconds(-60) });
+  await Promise.all([1, 2].map(() => assert.rejects(Cloud.currentUser(), code('offline'))));
+  up = true;
+  assert.equal((await Cloud.currentUser()).id, ME);
+});
+
+test('a paused or restricted project, or too many requests: the login is kept, and the password is not called wrong', async () => {
+  await Promise.all([402, 429, 540, 544].map(async status => {
+    const { Cloud } = await device(() => [status, { message: 'x' }], { expires: seconds(-60) });
+    await assert.rejects(Cloud.currentUser(), code('offline'));
+    assert.equal(Cloud.hasLogin(), true, String(status));
+    await assert.rejects(Cloud.signIn('sam@example.com', 'x'), code('offline'));
+  }));
+  const { Cloud, calls } = await device(() => [540, { message: 'x' }]);
+  await assert.rejects(Cloud.list(ME), code('offline'));
+  assert.equal(calls.length, 1); // not asked again and again
+});
+
+test('iOS 15 has no AbortSignal.timeout: logging in works all the same', async () => {
+  const { Cloud } = await device(() => [200, loginUntil(seconds(3600))], { login: false, AbortSignal: {} });
+  assert.equal((await Cloud.signIn('sam@example.com', 'x')).id, ME);
 });
 
 test('a wrong password, at login or when changing it, is "refused"', async () => {

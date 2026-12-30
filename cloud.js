@@ -11,15 +11,24 @@ const Cloud = (function () {
     const API_KEY = 'sb_publishable_IgyVfCxee6GYzj4ek6qRTw_qyQWxFUA'; // public by design: rights are checked by the database
     const LOGIN_KEY = 'muscle-timer-login';
     const ROWS = 1000, TIMEOUT = 15000;
+    const UNAVAILABLE = [402, 429, 540, 544]; // project restricted, too many requests, project paused, too slow
 
     let client = null;
     function api() {
         if (!client) client = supabase.createClient(API_URL, API_KEY, {
-            auth: { storage: localStorage, storageKey: LOGIN_KEY, detectSessionInUrl: false },
+            // each request refreshes the login if needed; refreshing in the background too, without network, would block them for a minute
+            auth: { storage: localStorage, storageKey: LOGIN_KEY, detectSessionInUrl: false, autoRefreshToken: false },
             db: { schema: 'muscletimer', timeout: TIMEOUT }, // without it a silent server is asked four times
-            global: { fetch: (url, options) => fetch(url, { ...options, signal: options && options.signal || AbortSignal.timeout(TIMEOUT) }) }
+            global: { fetch: request }
         });
         return client;
+    }
+
+    async function request(url, options) {
+        const response = await fetch(url, { ...options, signal: options && options.signal || AbortSignal.timeout?.(TIMEOUT) }); // absent from iOS 15
+        // the client would take these answers for a revoked login, and erase it
+        if (url.startsWith(API_URL + '/auth/') && UNAVAILABLE.includes(response.status)) throw new Error('HTTP ' + response.status);
+        return response;
     }
 
     const failure = (code, cause) => Object.assign(new Error(cause && cause.message || code), { code, cause });
@@ -38,10 +47,13 @@ const Cloud = (function () {
 
     async function currentUser() {
         if (!navigator.onLine) throw failure('offline');
-        const { data } = await api().auth.getSession();
+        const asked = api(), { data } = await asked.auth.getSession();
         if (data.session) return { id: data.session.user.id, email: data.session.user.email };
         // offline, the client answers "no session" but keeps the login; it erases it only when the server revokes it
-        throw failure(hasLogin() ? 'offline' : 'reconnect');
+        if (!hasLogin()) throw failure('reconnect');
+        asked.auth.dispose(); // it would repeat this answer for a minute without asking the server again
+        if (client === asked) client = null;
+        throw failure('offline');
     }
 
     async function signIn(email, password) {
