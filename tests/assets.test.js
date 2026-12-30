@@ -40,3 +40,17 @@ test('service worker: own files only, and never an error page', async () => {
   status = 200; await get('https://app.test/app.js');
   assert.deepEqual(stored, ['file']);
 });
+
+test('Android backups keep the history but never the login', () => {
+    const manifest = read('android/app/src/main/AndroidManifest.xml');
+    // switching all backup off would lose the history of someone without an account
+    assert.match(manifest, /android:allowBackup="true"/);
+    // the login is the only thing the app keeps in the web view; the history is in the database
+    const exclusion = /<exclude domain="root" path="app_webview\/"\s*\/>/g;
+    for (const [attribute, name, sections] of [['dataExtractionRules', 'data_extraction_rules', 2], ['fullBackupContent', 'backup_rules', 1]]) {
+        assert.match(manifest, new RegExp(`android:${attribute}="@xml/${name}"`));
+        const rules = read(`android/app/src/main/res/xml/${name}.xml`);
+        assert.equal((rules.match(exclusion) || []).length, sections, name);
+        assert.doesNotMatch(rules, /domain="database"/);
+    }
+});
