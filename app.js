@@ -612,4 +612,6 @@
     console.error('[Store] load failed', e);
     showToast('Impossible de charger les données : ' + (e && e.message || e), 'error');
   });
+  // The account comes last: the app never waits for it. Its scripts are loaded after this one.
+  document.addEventListener('DOMContentLoaded', () => Store.ready().then(() => Account.init(), () => { })); // failure already shown above
 })();

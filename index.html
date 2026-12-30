@@ -22,7 +22,37 @@
     <div id="settings-panel" class="settings-panel">
         <div class="settings-content">
             <div class="settings-header">
-                <h2>Personnalisation</h2><button id="close-settings" class="close-btn">&times;</button>
+                <h2>Réglages</h2><button id="close-settings" class="close-btn">&times;</button>
+            </div>
+            <div class="settings-section" id="account" hidden>
+                <h3>Compte</h3>
+                <form id="login-form">
+                    <p class="account-note" id="login-note" hidden>Reconnexion nécessaire. Tes données restent sur ce téléphone.</p>
+                    <label class="notes-label">E-mail<input type="email" class="search-input" id="login-email"
+                            autocomplete="username" required></label>
+                    <label class="notes-label">Mot de passe<input type="password" class="search-input"
+                            id="login-password" autocomplete="current-password" required></label>
+                    <div class="data-controls"><button type="submit" class="export-btn">Se connecter</button></div>
+                </form>
+                <div class="account-card" id="account-card" hidden>
+                    <p class="account-who" id="account-who"></p>
+                    <div class="account-line">
+                        <span id="sync-status" role="status"></span>
+                        <button type="button" class="export-btn" id="sync-btn">Synchroniser</button>
+                    </div>
+                    <details id="password-edit">
+                        <summary class="export-btn">Changer mon mot de passe</summary>
+                        <form class="password-form" id="password-form">
+                            <label class="notes-label">Ancien mot de passe<input type="password" class="search-input"
+                                    id="old-password" autocomplete="current-password" required></label>
+                            <label class="notes-label">Nouveau, 8 caractères au moins<input type="password"
+                                    class="search-input" id="new-password" autocomplete="new-password" minlength="8"
+                                    required></label>
+                            <div class="data-controls"><button type="submit" class="export-btn">Enregistrer</button></div>
+                        </form>
+                    </details>
+                    <button type="button" class="remove-bg-btn visible" id="sign-out-btn">Se déconnecter</button>
+                </div>
             </div>
             <div class="settings-section">
                 <h3>Thème</h3>
@@ -352,6 +382,7 @@
     <script src="vendor/supabase.js"></script>
     <script src="sync.js"></script>
     <script src="cloud.js"></script>
+    <script src="account.js"></script>
     <script src="sw-register.js"></script>
 </body>
 

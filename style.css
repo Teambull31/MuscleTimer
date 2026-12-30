@@ -1496,6 +1496,8 @@ body.has-bg-image .bg-overlay {
 .settings-content {
     width: 100%;
     max-width: 430px;
+    max-height: 85vh;
+    overflow-y: auto;
     background: var(--bg-secondary);
     border-top: 1px solid var(--border);
     border-radius: 24px 24px 0 0;
@@ -2241,6 +2243,51 @@ body.has-bg-image .bg-overlay {
 
 .weight-form .data-controls {
     grid-column: 1 / -1
+}
+
+/* === COMPTE === */
+.account-card {
+    display: grid;
+    gap: 10px
+}
+
+.account-who {
+    font-size: .9rem;
+    font-weight: 600;
+    overflow-wrap: anywhere
+}
+
+.account-note,
+.account-line {
+    font-size: .8rem;
+    color: var(--text-secondary)
+}
+
+.account-note {
+    margin-bottom: 12px
+}
+
+.account-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px
+}
+
+.account-line .export-btn {
+    flex: none
+}
+
+.password-form {
+    margin-top: 12px
+}
+
+.settings-section button:disabled {
+    opacity: .5
+}
+
+.settings-section .search-input {
+    margin-top: 6px
 }
 
 /* === RECAP NOTES === */

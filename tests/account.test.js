@@ -94,3 +94,16 @@ test('sync status in plain words', () => {
   assert.deepEqual([text({ state: 'pending', count: 1 }), text({ state: 'pending', count: 2 })], ['1 élément en attente', '2 éléments en attente']);
   assert.deepEqual([text({ state: 'offline' }, false), text({ state: 'offline' }), text({ state: 'reconnect' }), text({ state: 'off' })], ['Hors ligne', 'Serveur injoignable', 'Reconnexion nécessaire', '']);
 });
+
+test('the question about what the phone already holds', () => {
+  const { question } = load(['account.js']).Account;
+  assert.equal(question('42 séances', 'Sam'), 'Ce téléphone contient 42 séances. Les ajouter au compte de Sam ?');
+  assert.equal(question('1 séance', 'Élise'), "Ce téléphone contient 1 séance. L'ajouter au compte d'Élise ?");
+  assert.match(question('1 séance et 2 pesées', 'Alex'), /Les ajouter au compte d'Alex/);
+});
+
+test('no login on the old address, shared with other sites', () => {
+  const init = hostname => load(['account.js'], { location: { hostname }, document: { getElementById: () => { throw new Error('shown'); } } }).Account.init;
+  assert.throws(init('localhost'), /shown/);
+  init('someone.github.io')();
+});
