@@ -1,0 +1,42 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { read } = require('./helpers.js');
+
+const html = read('index.html'), worker = read('service-worker.js');
+const cached = eval(worker.match(/ASSET_NAMES = (\[.*?\]);/s)[1]);
+const built = JSON.parse(read('package.json')).scripts.build.match(/cp -r (.*) www\//)[1].split(' ');
+
+test('every file the page asks for works offline and is published', () => {
+  const asked = [...html.matchAll(/(?:src|href)="([^"]+)"/g), ...read('style.css').matchAll(/url\(['"]?(?!data:)([^'")]+)/g)].map(m => m[1]);
+  assert.ok(asked.length > 10);
+  assert.deepEqual(asked.filter(f => !cached.includes(f)), []);
+  for (const f of [...cached, 'index.html', 'service-worker.js', '404.html', '_headers']) {
+    assert.ok(fs.existsSync(path.join(__dirname, '..', f)), `${f} is missing`);
+    assert.ok(built.includes(f.split('/')[0]), `${f} is not copied by "npm run build"`);
+  }
+  assert.ok(!cached.includes('index.html'), 'Cloudflare redirects /index.html: the page is cached as the root');
+});
+
+test('no script is written inside the page: the security policy would block it', () => {
+  assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)|\son\w+="/);
+  assert.match(read('_headers'), /script-src 'self';/);
+});
+
+test('service worker: own files only, and never an error page', async () => {
+  const on = {}, stored = [];
+  const cache = { addAll: async list => stored.push(...list.map(r => r.cache)), put: async (req, res) => stored.push(await res.text()) };
+  const self = { registration: { scope: 'https://app.test/' }, location: { origin: 'https://app.test' }, addEventListener: (name, f) => { on[name] = f; }, skipWaiting() { }, clients: { claim() { } } };
+  let status = 200;
+  new Function('self', 'caches', 'fetch', worker)(self, { open: async () => cache, match: async () => undefined }, async () => new Response('file', { status }));
+  await new Promise(done => on.install({ waitUntil: p => p.then(done) }));
+  assert.deepEqual([...new Set(stored)], ['reload'], 'a new version never takes files from the browser cache');
+  stored.length = 0;
+  const get = async url => { let answer = null; on.fetch({ request: { method: 'GET', url }, respondWith: p => { answer = p; } }); const res = await answer; await new Promise(setImmediate); return res; };
+  assert.equal(await get('https://other.test/api'), null);
+  status = 404; await get('https://app.test/missing.js');
+  assert.deepEqual(stored, []);
+  status = 200; await get('https://app.test/app.js');
+  assert.deepEqual(stored, ['file']);
+});

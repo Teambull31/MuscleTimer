@@ -1,6 +1,6 @@
 # Étape 1 : comptes, synchronisation et suivi coach
 
-30 décembre 2026. Statut : **à valider**.
+30 décembre 2026. Statut : **validé le 30 décembre 2026**.
 
 ## 1. En bref
 
