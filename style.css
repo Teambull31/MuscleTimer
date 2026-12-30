@@ -1038,6 +1038,8 @@ body.has-bg-image .bg-overlay {
 }
 
 .muscle-chip {
+    height: 44px;
+    flex-shrink: 0;
     display: inline-flex;
     align-items: center;
     gap: 4px;
