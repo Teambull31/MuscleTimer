@@ -16,7 +16,7 @@ Un nouveau fichier servi s'ajoute à `index.html`, à `ASSET_NAMES` dans `servic
 
 ## Mettre en ligne
 
-Cloudflare Pages suit ce dépôt : branche de production `main`, commande `npm run build`, dossier `www`. Les autres branches donnent une adresse d'essai. Le fichier `_headers` porte la politique de sécurité (CSP).
+Cloudflare (Workers) suit ce dépôt : branche de production `main`, construction `npm run build`, mise en ligne `npx wrangler deploy`. Les autres branches donnent une adresse d'essai (`npx wrangler preview`). `wrangler.jsonc` désigne le dossier `www`, où le fichier `_headers` porte la politique de sécurité (CSP).
 
 **À chaque mise en ligne, changer `CACHE_NAME` dans `service-worker.js`.** Sinon les téléphones gardent l'ancienne version.
 

@@ -1,0 +1,8 @@
+// Cloudflare Workers: serves the files built into www/ by `npm run build`, with the rules of www/_headers.
+{
+  "name": "muscletimer",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./www", "not_found_handling": "404-page" },
+  // required by `wrangler preview` (branch builds); a preview needs no settings of its own
+  "previews": {}
+}
