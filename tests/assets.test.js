@@ -169,3 +169,8 @@ test('on a wide screen the settings button stays beside the app column', () => {
     const css = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
     assert.match(css, /right:\s*max\(16px, calc\(50% - 199px\)\)/);
 });
+
+test('keyboard users see which button has the focus', () => {
+    const css = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
+    assert.match(css, /button:focus-visible[^{]*\{[^}]*outline:\s*2px solid var\(--accent\)/);
+});
