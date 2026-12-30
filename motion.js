@@ -1,6 +1,6 @@
 /* ========================================
    MUSCLE TIMER — Motion
-   Colour of the recovery, and windows that can be pulled down.
+   Colour of the recovery, windows that can be pulled down, and lists that slide.
    ======================================== */
 
 const Motion = (function () {
@@ -61,5 +61,23 @@ const Motion = (function () {
         sheet.addEventListener('pointercancel', release);
     }
 
-    return { readScale, colorAt, closes, pullable };
+    // What is below an element slides, instead of jumping, when it takes its place or leaves it
+    function slide(el, leaving, done) {
+        if (!el.isConnected || matchMedia('(prefers-reduced-motion: reduce)').matches) { done?.(); return; }
+        const gap = parseFloat(getComputedStyle(el.parentElement).rowGap) || 0;
+        const open = { height: `${el.offsetHeight}px`, minHeight: 0, overflow: 'clip', opacity: 1 };
+        const closed = { ...open, height: '0px', paddingBlock: 0, borderBlockWidth: 0, marginTop: 0, marginBottom: `${-gap}px`, opacity: 0 };
+        const move = el.animate(leaving ? [open, closed] : [closed, open], { duration: 240, easing: 'cubic-bezier(.32, .72, 0, 1)' });
+        move.onfinish = done;
+        return move;
+    }
+
+    // Shown once more where it was, an element that its list no longer has closes its place
+    function leave(el, list, index) {
+        el.inert = true;
+        list.insertBefore(el, list.children[index] || null);
+        slide(el, true, () => el.remove());
+    }
+
+    return { readScale, colorAt, closes, pullable, slide, leave };
 })();

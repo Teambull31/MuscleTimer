@@ -7,9 +7,11 @@ var SessionManager = (function () {
     var sessionStart = null;
     var shownCards = new WeakSet(); // the list is redrawn on every change: a card only enters once
     var lastSet = null;      // last set logged, gets the RPE of the rest that follows
+    var rest = null;         // the effort keys that start this rest, and how to ask for it (app.js)
     var number = function (n) { return Number(n).toLocaleString('fr-FR'); };
 
-    function init() {
+    function init(restKeys) {
+        rest = restKeys;
         var current = Store.get(CURRENT_KEY);
         if (current && current.exercises) {
             sessionExercises = current.exercises;
@@ -128,22 +130,25 @@ var SessionManager = (function () {
         renderSession();
     }
 
-    function removeExercise(index) {
+    function removeExercise(index, card) {
         var list = sessionExercises;
         var removed = list.splice(index, 1)[0];
         renderSession();
-        offerUndo('Exercice retiré', list, function () { list.splice(index, 0, removed); });
+        if (list.length) Motion.leave(card, document.getElementById('exercise-list'), index);
+        offerUndo('Exercice retiré', list, function () { list.splice(index, 0, removed); return removed; });
     }
 
-    // A tap on the wrong cross must not cost what was logged
+    // A tap on the wrong cross must not cost what was logged. restore() returns what comes back in the list, if only one thing does
     function offerUndo(message, list, restore) {
         if (typeof window.showToast !== 'function') return;
         window.showToast(message, 'info', {
             label: 'Annuler',
             run: function () {
                 if (list !== sessionExercises) return; // that session is over
-                restore();
-                renderSession();
+                var keysThere = rest.keys.isConnected;
+                var back = renderSession(restore());
+                if (back) Motion.slide(back);
+                if (!keysThere && !(back && back.contains(rest.keys))) Motion.slide(rest.keys); // they came back with their set
             }
         });
     }
@@ -179,6 +184,7 @@ var SessionManager = (function () {
         }
 
         var ex = sessionExercises[exIndex];
+        var asked = rest.keys.hidden ? null : exerciseOf(lastSet); // it still shows the effort keys
         var historical = getHistoricalBest(ex.id);
         var isNewWeightPR = weight > historical.bestWeight && historical.bestWeight > 0;
         var isNewVolumePR = (weight * reps) > historical.bestVolume && historical.bestVolume > 0;
@@ -191,14 +197,25 @@ var SessionManager = (function () {
             window.showToast(prMsg, 'record');
             navigator.vibrate?.([80, 60, 80]);
         }
-        renderSession(lastSet);
+        rest.ask();
+        Motion.slide(renderSession(lastSet), false, function () { rest.keys.scrollIntoView({ block: 'nearest' }); });
+        if (asked === ex) return;
+        if (asked) Motion.leave(rest.keys.cloneNode(true), document.getElementById('exercise-list').children[sessionExercises.indexOf(asked)]);
+        Motion.slide(rest.keys);
     }
 
-    function removeSet(exIndex, setIndex) {
+    function exerciseOf(set) {
+        return sessionExercises.find(function (ex) { return ex.sets.indexOf(set) !== -1; });
+    }
+
+    function removeSet(exIndex, setIndex, row) {
         var sets = sessionExercises[exIndex].sets;
         var removed = sets.splice(setIndex, 1)[0];
         renderSession();
-        offerUndo('Série retirée', sessionExercises, function () { sets.splice(setIndex, 0, removed); });
+        var card = document.getElementById('exercise-list').children[exIndex];
+        Motion.leave(row, card.querySelector('.sets-list'), setIndex);
+        if (removed === lastSet && !rest.keys.hidden) Motion.leave(rest.keys.cloneNode(true), card);
+        offerUndo('Série retirée', sessionExercises, function () { sets.splice(setIndex, 0, removed); return removed; });
     }
 
     function persistCurrent() {
@@ -206,7 +223,7 @@ var SessionManager = (function () {
         else Store.set(CURRENT_KEY, { sessionStart: sessionStart, exercises: sessionExercises });
     }
 
-    // fresh: the set just logged, which lights up
+    // fresh: the set just logged, or what an undo brings back; its element is returned
     function renderSession(fresh) {
         persistCurrent();
         var list = document.getElementById('exercise-list');
@@ -229,13 +246,14 @@ var SessionManager = (function () {
         document.getElementById('save-preset-btn').style.display = '';
         document.getElementById('session-notes-wrap').style.display = '';
 
-        var totalSets = 0, totalVolume = 0;
+        var totalSets = 0, totalVolume = 0, freshElement;
         list.innerHTML = '';
 
         sessionExercises.forEach(function (entry, exIdx) {
             var card = document.createElement('div');
             card.className = shownCards.has(entry) ? 'exercise-card' : 'exercise-card enter';
             shownCards.add(entry);
+            if (entry === fresh) freshElement = card;
 
             // Header (safe DOM construction)
             var header = document.createElement('div');
@@ -286,6 +304,7 @@ var SessionManager = (function () {
 
                 var row = document.createElement('div');
                 row.className = s === fresh ? 'set-row new' : 'set-row';
+                if (s === fresh) freshElement = row;
 
                 var numSpan = document.createElement('span');
                 numSpan.className = 'set-number';
@@ -321,7 +340,6 @@ var SessionManager = (function () {
             var wInput = document.createElement('input');
             wInput.type = 'number'; wInput.className = 'set-input';
             wInput.placeholder = 'kg'; wInput.min = '0'; wInput.step = '0.5';
-            wInput.dataset.field = 'weight-' + exIdx;
             wInput.inputMode = 'decimal'; wInput.enterKeyHint = 'done';
             wInput.setAttribute('aria-label', 'Charge en kg : ' + entry.name);
             if (entry.sets.length) wInput.value = entry.sets[entry.sets.length - 1].weight;
@@ -330,7 +348,6 @@ var SessionManager = (function () {
             var rInput = document.createElement('input');
             rInput.type = 'number'; rInput.className = 'set-input';
             rInput.placeholder = 'reps'; rInput.min = '1';
-            rInput.dataset.field = 'reps-' + exIdx;
             rInput.inputMode = 'numeric'; rInput.enterKeyHint = 'done';
             rInput.setAttribute('aria-label', 'Répétitions : ' + entry.name);
             var addBtn = document.createElement('button');
@@ -340,6 +357,7 @@ var SessionManager = (function () {
             form.appendChild(wInput); form.appendChild(sep);
             form.appendChild(rInput); form.appendChild(addBtn);
             card.appendChild(form);
+            if (entry.sets.indexOf(lastSet) !== -1) card.appendChild(rest.keys);
 
             list.appendChild(card);
         });
@@ -349,37 +367,22 @@ var SessionManager = (function () {
             btn.addEventListener('click', function () { openDetailModal(btn.dataset.id); });
         });
         list.querySelectorAll('.exo-remove-btn').forEach(function (btn) {
-            btn.addEventListener('click', function () { removeExercise(parseInt(btn.dataset.idx)); });
+            btn.addEventListener('click', function () { removeExercise(parseInt(btn.dataset.idx), btn.closest('.exercise-card')); });
         });
         list.querySelectorAll('.set-remove').forEach(function (btn) {
-            btn.addEventListener('click', function () { removeSet(parseInt(btn.dataset.ex), parseInt(btn.dataset.set)); });
+            btn.addEventListener('click', function () { removeSet(parseInt(btn.dataset.ex), parseInt(btn.dataset.set), btn.closest('.set-row')); });
         });
-        list.querySelectorAll('.add-set-btn').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-                var idx = parseInt(btn.dataset.ex);
-                var w = list.querySelector('[data-field="weight-' + idx + '"]').value;
-                var r = list.querySelector('[data-field="reps-' + idx + '"]').value;
-                addSet(idx, w, r);
-            });
-        });
-        // Enter key on inputs
-        list.querySelectorAll('.set-input').forEach(function (inp) {
-            inp.addEventListener('keydown', function (e) {
-                if (e.key === 'Enter') {
-                    var match = inp.dataset.field.match(/\d+/);
-                    if (match) {
-                        var idx = parseInt(match[0]);
-                        var w = list.querySelector('[data-field="weight-' + idx + '"]').value;
-                        var r = list.querySelector('[data-field="reps-' + idx + '"]').value;
-                        addSet(idx, w, r);
-                    }
-                }
-            });
+        list.querySelectorAll('.add-set-form').forEach(function (form) {
+            var inputs = form.querySelectorAll('.set-input'), btn = form.querySelector('.add-set-btn');
+            btn.addEventListener('click', function () { addSet(parseInt(btn.dataset.ex), inputs[0].value, inputs[1].value); });
+            // Enter key on inputs
+            form.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target !== btn) btn.click(); });
         });
 
         document.getElementById('stat-exercises').textContent = sessionExercises.length;
         document.getElementById('stat-sets').textContent = totalSets;
         document.getElementById('stat-volume').textContent = number(totalVolume) + ' kg';
+        return freshElement;
     }
 
     function recordBadge() {
@@ -545,11 +548,13 @@ var SessionManager = (function () {
             offerUndo('Séance en cours remplacée', sessionExercises, function () { sessionExercises = before; sessionStart = startBefore; });
         }
     }
-    function deletePreset(presetId) {
+    function deletePreset(presetId, card) {
         var presets = getPresets();
+        var index = presets.findIndex(function (p) { return p.id === presetId; });
         presets = presets.filter(function (p) { return p.id !== presetId; });
         savePresets(presets);
         renderPresetsList();
+        Motion.leave(card, document.getElementById('presets-list'), index);
     }
     function escapeHtml(str) {
         return String(str)
@@ -579,17 +584,16 @@ var SessionManager = (function () {
         list.innerHTML = html;
         list.onclick = function (e) {
             var delBtn = e.target.closest('.preset-card-delete');
-            if (delBtn) { e.stopPropagation(); deletePreset(delBtn.dataset.deleteId); return; }
+            if (delBtn) { e.stopPropagation(); deletePreset(delBtn.dataset.deleteId, delBtn.closest('.preset-card')); return; }
             var card = e.target.closest('.preset-card-open');
             if (card) loadPreset(card.dataset.presetId);
         };
     }
 
     // Called when a rest timer starts in RPE mode: the RPE describes the set just done.
+    // The keys under this set go away with its rest: until then another one corrects it, afterwards the RPE is that of something else.
     function tagLastSetRpe(rpe) {
-        if (!lastSet || lastSet.rpe !== undefined) return;
-        var stillThere = sessionExercises.some(function (ex) { return ex.sets.indexOf(lastSet) !== -1; });
-        if (!stillThere) return;
+        if (rest.keys.hidden || !exerciseOf(lastSet)) return;
         lastSet.rpe = rpe;
         persistCurrent();
     }

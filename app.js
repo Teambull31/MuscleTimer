@@ -125,6 +125,40 @@
     btn.style.setProperty('--c', recoveryColor(seconds));
   });
 
+  // ---- The same keys under the last set logged: one tap says how hard it was and starts its rest ----
+  const restKeys = document.createElement('div');
+  let restAsked = false; // the last set has not had its rest yet
+  let restFolding;
+  restKeys.className = 'rest-keys';
+  restKeys.hidden = true;
+  restKeys.setAttribute('role', 'group');
+  restKeys.setAttribute('aria-label', 'Effort de la dernière série');
+  restKeys.append(document.createElement('p'), rpeSelector.cloneNode(true), feelingSelector.cloneNode(true));
+  restKeys.querySelectorAll('[id]').forEach(grid => grid.removeAttribute('id'));
+
+  function drawRestKeys() {
+    const keys = [...rpeBtns, ...feelingBtns], [hint, rpe, feeling] = restKeys.children;
+    hint.textContent = restAsked ? 'Choisis ton effort, le repos démarre' : 'Repos en cours';
+    rpe.classList.toggle('visible', currentMode === 'rpe');
+    feeling.classList.toggle('visible', currentMode === 'feeling');
+    restKeys.querySelectorAll('button').forEach((btn, i) => btn.classList.toggle('selected', !restAsked && keys[i].classList.contains('selected')));
+  }
+
+  function askEffort() {
+    restFolding?.cancel(); // the rest before has just ended
+    restAsked = true;
+    restKeys.hidden = false;
+    drawRestKeys();
+  }
+
+  restKeys.addEventListener('click', e => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    isRunning = false; // another key during the rest: it starts again with this one
+    if (btn.dataset.rpe) selectRPE(btn.dataset.rpe); else selectFeeling(btn.dataset.feeling);
+    startTimer();
+  });
+
   // ---- Audio (Web Audio API) ----
   let audioCtx = null;
 
@@ -192,6 +226,7 @@
       feelingSelector.classList.add('visible');
     }
     clearSelection();
+    drawRestKeys();
   }
 
   function clearSelection() {
@@ -259,6 +294,8 @@
     enterRunning();
     NativeTimer.start('rest', timerEndAt, timerTotal, restLabel);
     if (selectedRpe !== null) SessionManager.tagLastSetRpe(selectedRpe);
+    restAsked = false;
+    drawRestKeys();
   }
 
   // The screen stays on while either timer runs, where the browser allows it
@@ -308,6 +345,7 @@
     startText.textContent = 'Démarrer';
     startBtn.classList.remove('cancel');
     disableSelectors(false);
+    if (!restAsked && !restKeys.hidden) restFolding = Motion.slide(restKeys, true, () => { restKeys.hidden = true; });
   }
 
   function cancelTimer() {
@@ -331,6 +369,7 @@
     timerDisplay.textContent = '0:00';
     showRecovery(0);
     flashScene('ready');
+    if (!timerTab.classList.contains('active')) showToast('C\'est reparti !', 'success'); // in its own tab the dial says it
     if (!NativeTimer.available) { // on Android the alarm notification rings and vibrates
       navigator.vibrate?.([200, 100, 200]); // not on iOS: Safari has no vibration
       await playDoubleBeep();
@@ -730,7 +769,7 @@
     loadPrefs();
     updateTimerDisplay();
     setFreeRingProgress(0);
-    SessionManager.init();
+    SessionManager.init({ keys: restKeys, ask: askEffort });
     ProgressManager.init();
     WeightCard.init();
     return syncTimers();
