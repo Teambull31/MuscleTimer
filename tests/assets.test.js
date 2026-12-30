@@ -142,3 +142,9 @@ test('the exercise list does not touch the buttons under it', () => {
     const css = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
     assert.match(css, /^\.exercise-list\s*\{[^}]*margin-bottom:\s*12px/m);
 });
+
+test('motion: only a newly added exercise card animates', () => {
+    const css = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
+    assert.doesNotMatch(css.match(/^\.exercise-card\s*\{[^}]*\}/m)[0], /animation/);
+    assert.match(css, /\.exercise-card\.enter\s*\{[^}]*animation:\s*fadeIn/);
+});

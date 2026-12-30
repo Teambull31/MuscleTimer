@@ -6,6 +6,7 @@ var SessionManager = (function () {
     var sessionExercises = [];
     var sessionStart = null;
     var lastWeightUsed = {}; // Tracks last weight per exercise index for pre-filling
+    var shownCards = new WeakSet(); // the list is redrawn on every change: a card only enters once
     var lastSet = null;      // last set logged, gets the RPE of the rest that follows
 
     function init() {
@@ -220,7 +221,8 @@ var SessionManager = (function () {
 
         sessionExercises.forEach(function (entry, exIdx) {
             var card = document.createElement('div');
-            card.className = 'exercise-card';
+            card.className = shownCards.has(entry) ? 'exercise-card' : 'exercise-card enter';
+            shownCards.add(entry);
 
             // Header (safe DOM construction)
             var header = document.createElement('div');

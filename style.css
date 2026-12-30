@@ -666,7 +666,10 @@ body.has-bg-image .bg-overlay {
     background: var(--bg-card);
     border: 1px solid var(--border);
     border-radius: 16px;
-    padding: 14px;
+    padding: 14px
+}
+
+.exercise-card.enter {
     animation: fadeIn .3s
 }
 
