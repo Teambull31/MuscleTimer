@@ -313,6 +313,7 @@ var SessionManager = (function () {
             wInput.type = 'number'; wInput.className = 'set-input';
             wInput.placeholder = 'kg'; wInput.min = '0'; wInput.step = '0.5';
             wInput.dataset.field = 'weight-' + exIdx;
+            wInput.inputMode = 'decimal'; wInput.enterKeyHint = 'done';
             if (lastWeightUsed[exIdx] !== undefined) wInput.value = lastWeightUsed[exIdx];
             var sep = document.createElement('span');
             sep.className = 'set-separator'; sep.textContent = '×';
@@ -320,6 +321,7 @@ var SessionManager = (function () {
             rInput.type = 'number'; rInput.className = 'set-input';
             rInput.placeholder = 'reps'; rInput.min = '1';
             rInput.dataset.field = 'reps-' + exIdx;
+            rInput.inputMode = 'numeric'; rInput.enterKeyHint = 'done';
             var addBtn = document.createElement('button');
             addBtn.className = 'add-set-btn'; addBtn.dataset.ex = exIdx;
             addBtn.textContent = '✓';

@@ -153,3 +153,9 @@ test('a short message fits on one line', () => {
     const css = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
     assert.match(css.match(/^\.toast\s*\{[^}]*\}/m)[0], /width:\s*max-content/);
 });
+
+test('the set fields open a number pad', () => {
+    const session = fs.readFileSync(path.join(__dirname, '..', 'session.js'), 'utf8');
+    assert.match(session, /wInput\.inputMode = 'decimal'/);
+    assert.match(session, /rInput\.inputMode = 'numeric'/);
+});
