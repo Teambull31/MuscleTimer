@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
-const NAMES = ['Store', 'Sync', 'Cloud', 'SessionManager', 'ProgressManager', 'WeightCard', 'Account'];
+const NAMES = ['Store', 'Sync', 'Cloud', 'SessionManager', 'ProgressManager', 'WeightCard', 'Account', 'Follow'];
 
 const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
 
@@ -28,10 +28,16 @@ function sqlitePlugin() {
     execute: async ({ statements }) => { db.exec(statements); },
     query: async ({ statement, values }) => ({ values: db.prepare(statement).all(...values) }),
     run: async o => run(o),
-    executeSet: async ({ set }) => { db.exec('BEGIN'); try { set.forEach(run); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } }
+    executeSet: async ({ set }) => { if (!set.length) throw new Error('ExecuteSet: Must provide a non-empty set of SQL statements'); db.exec('BEGIN'); try { set.forEach(run); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } }
   };
 }
 const android = plugin => ({ Capacitor: { isNativePlatform: () => true, registerPlugin: () => plugin } });
+
+// A page without a browser: every element exists and remembers what is written on it.
+function fakePage() {
+  const page = {}, node = () => ({ style: {}, parentElement: { style: {} }, addEventListener(type, f) { this['on' + type] = f; }, setAttribute() { }, append() { }, appendChild() { }, replaceChildren(...list) { this.children = list; } });
+  return { page, document: { addEventListener() { }, createElement: node, getElementById: id => page[id] ||= node() } };
+}
 
 const failure = code => Object.assign(new Error(code), { code });
 
@@ -62,4 +68,4 @@ const session = (date, more = {}) => ({
   exercises: [{ id: 'bench', name: 'Développé couché', emoji: '🏋️', muscle: 'Pectoraux', sets: [{ weight: 60, reps: 8 }] }], ...more
 });
 
-module.exports = { read, load, memoryStorage, sqlitePlugin, android, fakeServer, session };
+module.exports = { read, load, memoryStorage, sqlitePlugin, android, fakePage, fakeServer, session };

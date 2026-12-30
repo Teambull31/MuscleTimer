@@ -60,6 +60,20 @@ var Store = (function () {
     }
 
     // ---- Web backend: same keys and format as the original PWA ----
+    var unsaved = { keys: [], sessions: [] }; // changes not written yet; a full storage (large photo) leaves them for the next write
+    function writeUnsaved() {
+        if (unsaved.sessions.length) { // first: a deletion makes room for its mark
+            // starts from the stored list, not from memory: another tab may have saved in the meantime
+            var changed = function (key) { return unsaved.sessions.indexOf(key) !== -1; };
+            var kept = (parse(localStorage.getItem(SESSIONS_KEY)) || []).filter(function (s) { return s && !changed(keyOf(s)); });
+            localStorage.setItem(SESSIONS_KEY, JSON.stringify(sessions.filter(function (s) { return changed(s.date); }).concat(kept).sort(newestFirst)));
+            unsaved.sessions = [];
+        }
+        unsaved.keys.forEach(function (k) {
+            if (kv.hasOwnProperty(k)) localStorage.setItem(k, JSON.stringify(kv[k])); else localStorage.removeItem(k);
+        });
+        unsaved.keys = [];
+    }
     var webBackend = {
         load: function () {
             for (var i = 0; i < localStorage.length; i++) {
@@ -69,16 +83,12 @@ var Store = (function () {
             }
             return Promise.resolve(parse(localStorage.getItem(SESSIONS_KEY)) || []);
         },
-        setKv: function (k, v) { localStorage.setItem(k, JSON.stringify(v)); },
-        removeKv: function (k) { localStorage.removeItem(k); },
+        setKv: function (k, v) { localStorage.setItem(k, JSON.stringify(v)); writeUnsaved(); },
+        removeKv: function (k) { localStorage.removeItem(k); writeUnsaved(); },
         saveDocs: function (c) {
-            Object.keys(c.set).forEach(function (k) { localStorage.setItem(k, JSON.stringify(c.set[k])); });
-            c.unset.forEach(function (k) { localStorage.removeItem(k); });
-            if (!c.added.length && !c.removed.length) return;
-            // starts from the stored list, not from memory: another tab may have saved in the meantime
-            var changed = c.added.concat(c.removed).map(keyOf);
-            var kept = (parse(localStorage.getItem(SESSIONS_KEY)) || []).filter(function (s) { return s && changed.indexOf(keyOf(s)) === -1; });
-            localStorage.setItem(SESSIONS_KEY, JSON.stringify(c.added.concat(kept).sort(newestFirst)));
+            unsaved.keys = unsaved.keys.concat(Object.keys(c.set), c.unset);
+            unsaved.sessions = unsaved.sessions.concat(c.added.concat(c.removed).map(keyOf));
+            writeUnsaved();
         }
     };
 
@@ -123,7 +133,7 @@ var Store = (function () {
                     .concat(c.added.map(function (s) {
                         return { statement: 'INSERT OR REPLACE INTO sessions (id, date, json) VALUES (?, ?, ?)', values: [s.id, s.date, JSON.stringify(s)] };
                     }));
-                return sql.executeSet({ database: DB, set: set, transaction: true, readonly: false });
+                if (set.length) return sql.executeSet({ database: DB, set: set, transaction: true, readonly: false }); // the plugin refuses an empty set
             }
         };
     }

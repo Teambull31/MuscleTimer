@@ -106,6 +106,62 @@ test('web: two open tabs do not erase each other\'s sessions', async () => {
   assert.deepEqual((await tab()).getSessions().map(s => s.date), [B, A]);
 });
 
+test('web: a tab does not write again what another one has changed since', async () => {
+  const storage = memoryStorage();
+  const tab = async () => { const { Store } = load(['store.js'], { storage }); await Store.ready(); return Store; };
+  const one = await tab();
+  await one.addSession(session(A)); await one.setWeight('2026-01-01', 82.4);
+  const two = await tab();
+  await two.clearSessions(); await two.setWeight('2026-01-01', 81);
+  await one.addSession(session(B));
+  const again = await tab();
+  assert.deepEqual([again.getSessions().map(s => s.date), again.getWeights()], [[B], [{ day: '2026-01-01', kg: 81 }]]);
+});
+
+// A storage that refuses to grow beyond `limit`, like a browser whose storage is full
+function smallStorage() {
+  const storage = memoryStorage(), put = storage.setItem;
+  const size = (k, v) => v === null ? 0 : k.length + v.length;
+  storage.used = () => { let n = 0; for (let i = 0; i < storage.length; i++) n += size(storage.key(i), storage.getItem(storage.key(i))); return n; };
+  storage.limit = Infinity;
+  storage.setItem = (k, v) => { if (storage.used() - size(k, storage.getItem(k)) + size(k, String(v)) > storage.limit) throw new Error('QuotaExceededError'); put(k, v); };
+  return storage;
+}
+
+for (const [how, makeRoom] of [['removed', s => s.remove('muscle-timer-bg')], ['replaced', s => s.set('muscle-timer-bg', 'x')]]) test(`web: what a full storage refused is saved once the photo is ${how}`, async () => {
+  const storage = smallStorage(), errors = [];
+  const open = async () => { const { Store } = load(['store.js'], { storage, window: { showToast: m => errors.push(m) }, console: { error() { } } }); await Store.ready(); return Store; };
+  const store = await open();
+  await store.set('muscle-timer-bg', 'x'.repeat(5000));
+  storage.limit = storage.used() + 100;
+  await store.addSession(session(A));
+  await store.setWeight('2026-01-01', 82.4);
+  assert.ok(errors.length);
+  assert.equal((await open()).getSessions().length, 0);
+  await makeRoom(store);
+  const again = await open();
+  assert.deepEqual([again.getSessions().map(s => s.date), again.getWeights()], [[A], [{ day: '2026-01-01', kg: 82.4 }]]);
+});
+
+test('web: a full storage does not prevent clearing the history', async () => {
+  const storage = smallStorage();
+  const open = async () => { const { Store } = load(['store.js'], { storage, console: { error() { } } }); await Store.ready(); return Store; };
+  const store = await open();
+  await store.addSession(session(A)); await store.addSession(session(B));
+  storage.limit = storage.used();
+  await store.clearSessions();
+  const again = await open();
+  assert.deepEqual([again.getSessions().length, again.listDocs().length], [0, 2]);
+});
+
+test('android: attaching to an account and signing out never show a save error', async () => {
+  const errors = [], window = { ...android(sqlitePlugin()), showToast: m => errors.push(m) };
+  const { Store } = load(['store.js'], { window });
+  await Store.ready();
+  await Store.adopt(); await Store.wipe();
+  assert.deepEqual(errors, []);
+});
+
 test('presets: an import adds the missing ones, up to 20', async () => {
   const { Store, SessionManager } = load(['store.js', 'session.js']);
   await Store.ready();
