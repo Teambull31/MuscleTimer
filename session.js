@@ -115,8 +115,23 @@ var SessionManager = (function () {
     }
 
     function removeExercise(index) {
-        sessionExercises.splice(index, 1);
+        var list = sessionExercises;
+        var removed = list.splice(index, 1)[0];
         renderSession();
+        offerUndo('Exercice retiré', list, function () { list.splice(index, 0, removed); });
+    }
+
+    // A tap on the wrong cross must not cost what was logged
+    function offerUndo(message, list, restore) {
+        if (typeof window.showToast !== 'function') return;
+        window.showToast(message, 'info', {
+            label: 'Annuler',
+            run: function () {
+                if (list !== sessionExercises) return; // that session is over
+                restore();
+                renderSession();
+            }
+        });
     }
 
     // ---- Personal Records ----
@@ -167,8 +182,10 @@ var SessionManager = (function () {
     }
 
     function removeSet(exIndex, setIndex) {
-        sessionExercises[exIndex].sets.splice(setIndex, 1);
+        var sets = sessionExercises[exIndex].sets;
+        var removed = sets.splice(setIndex, 1)[0];
         renderSession();
+        offerUndo('Série retirée', sessionExercises, function () { sets.splice(setIndex, 0, removed); });
     }
 
     function persistCurrent() {

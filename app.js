@@ -560,13 +560,21 @@
   });
 
   // ---- Toast notifications ----
-  function showToast(message, type) {
+  function showToast(message, type, action) {
     type = type || 'info';
     const existing = document.querySelector('.toast');
     if (existing) existing.remove();
     const toast = document.createElement('div');
     toast.className = 'toast toast-' + type;
     toast.textContent = message;
+    if (action) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'toast-action';
+      btn.textContent = action.label;
+      btn.addEventListener('click', () => { toast.remove(); action.run(); });
+      toast.appendChild(btn);
+    }
     document.body.appendChild(toast);
     requestAnimationFrame(() => {
       requestAnimationFrame(() => toast.classList.add('show'));
@@ -574,7 +582,7 @@
     setTimeout(() => {
       toast.classList.remove('show');
       setTimeout(() => toast.remove(), 300);
-    }, 3500);
+    }, action ? 6000 : 3500);
   }
   // Expose globally so session.js and progress.js can use it
   window.showToast = showToast;

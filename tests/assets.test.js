@@ -132,3 +132,8 @@ test('motion: a personal record is celebrated', () => {
     assert.match(session, /showToast\(prMsg, 'record'\)/);
     assert.match(css, /\.toast-record\.show\s*\{[^}]*animation:\s*pop/);
 });
+
+test('a removed set or exercise can be brought back', () => {
+    const session = fs.readFileSync(path.join(__dirname, '..', 'session.js'), 'utf8');
+    assert.equal(session.match(/offerUndo\('/g).length, 2);
+});

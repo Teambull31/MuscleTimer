@@ -2405,6 +2405,21 @@ button:not(:disabled):active {
     animation: pop .5s cubic-bezier(.34, 1.56, .64, 1) 2
 }
 
+/* "Annuler" after a removal: the only part of a message that takes taps */
+.toast-action {
+    min-height: 44px;
+    margin-left: 12px;
+    padding: 0 12px;
+    border: none;
+    background: none;
+    color: var(--accent);
+    font: inherit;
+    font-weight: 700;
+    text-transform: uppercase;
+    pointer-events: auto;
+    cursor: pointer
+}
+
 /* The end-of-rest pulse stops too: the colour, the sound and the vibration still say it */
 @media (prefers-reduced-motion: reduce) {
 
