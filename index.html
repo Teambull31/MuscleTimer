@@ -276,6 +276,23 @@
                     <h1 class="tab-title">📈 Progression</h1>
                     <p class="tab-subtitle">Suis ton évolution</p>
                 </header>
+                <div class="weekly-card" id="weight-card">
+                    <div class="weekly-card-title">⚖️ Poids</div>
+                    <p class="weight-summary"><strong id="weight-value"></strong><span id="weight-diff"></span></p>
+                    <div class="weight-plot" id="weight-plot" hidden><canvas id="weight-chart" role="img"></canvas></div>
+                    <details id="weight-edit">
+                        <summary class="export-btn">Ajouter une pesée</summary>
+                        <form class="weight-form" id="weight-form" novalidate>
+                            <label class="notes-label">Jour<input type="date" class="search-input" id="weight-day"></label>
+                            <label class="notes-label">Poids en kg<input type="text" inputmode="decimal" autocomplete="off"
+                                    class="search-input" id="weight-kg" placeholder="82,4"></label>
+                            <div class="data-controls">
+                                <button type="submit" class="export-btn">Enregistrer</button>
+                                <button type="button" class="remove-bg-btn visible" id="weight-delete" hidden>Supprimer</button>
+                            </div>
+                        </form>
+                    </details>
+                </div>
                 <div class="progress-controls">
                     <div class="select-wrapper"><label>Exercice</label><select id="progress-exercise-select"
                             class="custom-select">
@@ -325,6 +342,7 @@
     <script src="native.js"></script>
     <script src="exercises-db.js"></script>
     <script src="session.js"></script>
+    <script src="weights.js"></script>
     <script src="progress.js"></script>
     <script src="app.js"></script>
     <script src="vendor/supabase.js"></script>

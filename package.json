@@ -3,7 +3,7 @@
   "version": "3.1.0",
   "description": "Chronomètre de repos et suivi de musculation — PWA + APK Android",
   "scripts": {
-    "build": "rm -rf www && mkdir -p www && cp -r index.html 404.html _headers sync.js cloud.js sw-register.js style.css app.js store.js native.js session.js progress.js exercises-db.js manifest.json icon-192.svg icon-512.svg service-worker.js vendor www/",
+    "build": "rm -rf www && mkdir -p www && cp -r index.html 404.html _headers sync.js cloud.js sw-register.js style.css app.js store.js native.js session.js weights.js progress.js exercises-db.js manifest.json icon-192.svg icon-512.svg service-worker.js vendor www/",
     "sync": "npm run build && cap sync android",
     "apk": "npm run sync && cd android && ./gradlew assembleDebug",
     "test": "node --test \"tests/*.test.js\""

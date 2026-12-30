@@ -606,6 +606,7 @@
     setFreeRingProgress(0);
     SessionManager.init();
     ProgressManager.init();
+    WeightCard.init();
     return syncTimers();
   }).catch((e) => {
     console.error('[Store] load failed', e);

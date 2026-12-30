@@ -25,6 +25,7 @@ const ProgressManager = (function () {
     }
 
     function onTabActivated() {
+        WeightCard.render(Store.getWeights(), true);
         populateExerciseSelect();
         renderWeeklyStats();
         renderHistory();

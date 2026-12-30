@@ -14,6 +14,11 @@
     box-sizing: border-box
 }
 
+/* without !important, any "display" rule below would win over the attribute */
+[hidden] {
+    display: none !important
+}
+
 :root {
     --bg-primary: #0a0a1a;
     --bg-secondary: #12122a;
@@ -2185,6 +2190,44 @@ body.has-bg-image .bg-overlay {
     font-size: .7rem;
     font-weight: 600;
     padding: 3px 10px
+}
+
+/* === CARTE DE POIDS === */
+.weight-summary {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 12px;
+    font-size: .8rem;
+    color: var(--text-secondary)
+}
+
+.weight-summary strong {
+    font-size: 1.3rem;
+    font-weight: 800;
+    color: var(--text-primary)
+}
+
+.weight-plot {
+    position: relative;
+    height: 150px;
+    margin-bottom: 12px
+}
+
+.weight-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 8px;
+    margin-top: 12px
+}
+
+.weight-form input {
+    margin-top: 6px;
+    color-scheme: dark
+}
+
+.weight-form .data-controls {
+    grid-column: 1 / -1
 }
 
 /* === RECAP NOTES === */
