@@ -327,7 +327,7 @@
     <script src="session.js"></script>
     <script src="progress.js"></script>
     <script src="app.js"></script>
-    <script>if (!Store.isNative() && 'serviceWorker' in navigator) { navigator.serviceWorker.register('./service-worker.js').then(() => console.log('SW ok')).catch(e => console.log('SW fail', e)); }</script>
+    <script src="sw-register.js"></script>
 </body>
 
 </html>
