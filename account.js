@@ -85,7 +85,7 @@ const Account = (function () {
         const connected = !!owner && Cloud.hasLogin() && status.state !== 'reconnect';
         el('login-form').hidden = connected;
         el('login-note').hidden = !owner;
-        el('account-card').hidden = !connected;
+        el('account-card').hidden = el('follow').hidden = !connected;
         if (!owner) return;
         el('account-who').textContent = `${owner.name} · ${owner.email}`;
         if (!el('login-email').value) el('login-email').value = owner.email;
@@ -115,8 +115,9 @@ const Account = (function () {
         if (Cloud.hasLogin() && !Store.get(Sync.OWNER_KEY)) {
             try { await attach(); } catch { return; } // no answer from the server: asked again next time
         }
-        const { pulled } = await Sync.request();
+        const { state, pulled } = await Sync.request();
         if (pulled) ProgressManager.refresh();
+        if (state === 'ok') Follow.refresh();
     }
 
     // After a login, or later if the app was closed before the answer. One question at a time.
@@ -163,5 +164,5 @@ const Account = (function () {
         if (result === 'done' || result === 'kept') location.reload();
     }
 
-    return { claim, leave, statusText, question, init };
+    return { claim, leave, statusText, question, init, busy };
 })();

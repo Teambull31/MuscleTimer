@@ -613,5 +613,5 @@
     showToast('Impossible de charger les données : ' + (e && e.message || e), 'error');
   });
   // The account comes last: the app never waits for it. Its scripts are loaded after this one.
-  document.addEventListener('DOMContentLoaded', () => Store.ready().then(() => Account.init(), () => { })); // failure already shown above
+  document.addEventListener('DOMContentLoaded', () => Store.ready().then(() => { Follow.init(); Account.init(); }, () => { })); // failure already shown above
 })();

@@ -54,6 +54,36 @@
                     <button type="button" class="remove-bg-btn visible" id="sign-out-btn">Se déconnecter</button>
                 </div>
             </div>
+            <div class="settings-section account-card" id="follow" hidden>
+                <h3>Suivi</h3>
+                <p class="account-note">Je suis les progrès de</p>
+                <div class="account-card" id="following">personne</div>
+                <p class="account-note">Mes progrès sont visibles par</p>
+                <div class="account-card" id="followers">personne</div>
+                <button type="button" class="export-btn" id="follow-btn">Suivre quelqu'un</button>
+                <div class="code-box" id="code-box" role="status" hidden>
+                    <strong id="code"></strong>
+                    <p class="account-note">Valable 24 heures, une seule fois. En demander un autre annule celui-ci.</p>
+                    <div class="data-controls">
+                        <button type="button" class="export-btn" id="copy-code">Copier</button>
+                        <button type="button" class="export-btn" id="send-code">Envoyer</button>
+                    </div>
+                </div>
+                <details id="share-edit">
+                    <summary class="export-btn">Partager mes progrès</summary>
+                    <form class="password-form" id="share-form">
+                        <label class="notes-label">Code reçu<input type="text" class="search-input" id="share-code"
+                                autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7QM-2XPA"
+                                required></label>
+                        <p class="account-note">La personne qui t'a donné ce code verra toutes tes séances, y compris les
+                            anciennes et tes notes, ainsi que ton poids. Tu peux arrêter à tout moment.</p>
+                        <div class="data-controls">
+                            <button type="submit" class="export-btn">Partager</button>
+                            <button type="button" class="export-btn" id="share-cancel">Annuler</button>
+                        </div>
+                    </form>
+                </details>
+            </div>
             <div class="settings-section">
                 <h3>Thème</h3>
                 <div class="theme-grid" id="theme-grid">
@@ -383,6 +413,7 @@
     <script src="sync.js"></script>
     <script src="cloud.js"></script>
     <script src="account.js"></script>
+    <script src="follow.js"></script>
     <script src="sw-register.js"></script>
 </body>
 

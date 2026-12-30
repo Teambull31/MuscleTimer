@@ -2245,7 +2245,7 @@ body.has-bg-image .bg-overlay {
     grid-column: 1 / -1
 }
 
-/* === COMPTE === */
+/* === COMPTE ET SUIVI === */
 .account-card {
     display: grid;
     gap: 10px
@@ -2267,6 +2267,16 @@ body.has-bg-image .bg-overlay {
     margin-bottom: 12px
 }
 
+.account-card .account-note {
+    margin-bottom: 0
+}
+
+#following,
+#followers {
+    margin: -4px 0 6px;
+    font-size: .9rem
+}
+
 .account-line {
     display: flex;
     align-items: center;
@@ -2280,6 +2290,21 @@ body.has-bg-image .bg-overlay {
 
 .password-form {
     margin-top: 12px
+}
+
+.code-box {
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    text-align: center
+}
+
+.code-box strong {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 1.6rem;
+    letter-spacing: 2px;
+    user-select: all
 }
 
 .settings-section button:disabled {
