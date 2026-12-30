@@ -119,3 +119,9 @@ test('the back button closes the open window', () => {
     assert.match(app, /history\.pushState\(\{ sheet: true \}/);
     assert.match(app, /addEventListener\('popstate'/);
 });
+
+test('Android back goes back in the app before leaving it', () => {
+    const java = fs.readFileSync(path.join(__dirname, '..', 'android/app/src/main/java/com/teambull/muscletimer/MainActivity.java'), 'utf8');
+    assert.match(java, /OnBackPressedCallback/);
+    assert.match(java, /canGoBack\(\)/);
+});
