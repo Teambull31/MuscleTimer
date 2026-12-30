@@ -9,7 +9,7 @@ const cached = eval(worker.match(/ASSET_NAMES = (\[.*?\]);/s)[1]);
 const built = JSON.parse(read('package.json')).scripts.build.match(/cp -r (.*) www\//)[1].split(' ');
 
 test('every file the page asks for works offline and is published', () => {
-  const asked = [...html.matchAll(/(?:src|href)="([^"]+)"/g), ...read('style.css').matchAll(/url\(['"]?(?!data:)([^'")]+)/g)].map(m => m[1]);
+  const asked = [...html.matchAll(/(?:\ssrc|<link[^>]*\shref)="([^"]+)"/g), ...read('style.css').matchAll(/url\(['"]?(?!data:)([^'")]+)/g)].map(m => m[1]);
   assert.ok(asked.length > 10);
   assert.deepEqual(asked.filter(f => !cached.includes(f)), []);
   for (const f of [...cached, 'index.html', 'service-worker.js', '404.html', '_headers']) {

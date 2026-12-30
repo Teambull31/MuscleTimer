@@ -102,8 +102,9 @@ test('the question about what the phone already holds', () => {
   assert.match(question('1 séance et 2 pesées', 'Alex'), /Les ajouter au compte d'Alex/);
 });
 
-test('no login on the old address, shared with other sites', () => {
-  const init = hostname => load(['account.js'], { location: { hostname }, document: { getElementById: () => { throw new Error('shown'); } } }).Account.init;
-  assert.throws(init('localhost'), /shown/);
-  init('someone.github.io')();
+test('the old address, shared with other sites: no login, and the way to the new one', () => {
+  const page = {}, element = id => page[id] = page[id] || { hidden: true, addEventListener() { } };
+  load(['account.js'], { location: { hostname: 'someone.github.io' }, document: { getElementById: element } }).Account.init();
+  assert.equal(page.moved.hidden, false);
+  assert.equal(page.account, undefined);
 });

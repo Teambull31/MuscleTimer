@@ -2246,6 +2246,18 @@ body.has-bg-image .bg-overlay {
 }
 
 /* === COMPTE ET SUIVI === */
+.moved {
+    margin: 72px 20px 0 /* below the settings button */
+}
+
+.moved .account-note {
+    margin: 6px 0 12px
+}
+
+.moved a {
+    text-decoration: none
+}
+
 .account-card {
     display: grid;
     gap: 10px

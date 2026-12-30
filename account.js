@@ -66,7 +66,11 @@ const Account = (function () {
     let status = { state: 'off' }, claiming = null;
 
     function init() {
-        if (location.hostname.endsWith('.github.io')) return; // old address, shared with other sites: no password there
+        if (location.hostname.endsWith('.github.io')) { // old address, shared with other sites: no password there
+            el('moved').hidden = false;
+            el('moved-export').addEventListener('click', () => el('export-data-btn').click());
+            return;
+        }
         el('account').hidden = false;
         Sync.onStatus(s => { status = s; render(); });
         el('login-form').addEventListener('submit', e => submit(e, login));
