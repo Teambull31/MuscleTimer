@@ -68,7 +68,7 @@ test('motion: tabs and buttons react, and "reduce motion" is respected', () => {
 
 test('buttons used mid-set are at least 44px', () => {
     const css = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
-    for (const name of ['adj-btn', 'add-set-btn', 'close-btn']) {
+    for (const name of ['adj-btn', 'add-set-btn', 'close-btn', 'set-remove', 'exo-remove-btn']) {
         const rule = css.match(new RegExp(`^\\.${name}\\s*\\{[^}]*\\}`, 'm'))[0];
         assert.ok(Number(rule.match(/\bheight:\s*(\d+)px/)[1]) >= 44, name);
     }
@@ -136,4 +136,9 @@ test('motion: a personal record is celebrated', () => {
 test('a removed set or exercise can be brought back', () => {
     const session = fs.readFileSync(path.join(__dirname, '..', 'session.js'), 'utf8');
     assert.equal(session.match(/offerUndo\('/g).length, 2);
+});
+
+test('the exercise list does not touch the buttons under it', () => {
+    const css = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
+    assert.match(css, /^\.exercise-list\s*\{[^}]*margin-bottom:\s*12px/m);
 });

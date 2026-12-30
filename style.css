@@ -658,7 +658,8 @@ body.has-bg-image .bg-overlay {
 .exercise-list {
     display: flex;
     flex-direction: column;
-    gap: 12px
+    gap: 12px;
+    margin-bottom: 12px
 }
 
 .exercise-card {
@@ -707,8 +708,8 @@ body.has-bg-image .bg-overlay {
 
 .exo-info-btn,
 .exo-remove-btn {
-    width: 32px;
-    height: 32px;
+    width: 44px;
+    height: 44px;
     border: 1px solid var(--border);
     border-radius: 8px;
     background: var(--bg-card);
@@ -741,7 +742,7 @@ body.has-bg-image .bg-overlay {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 6px 10px;
+    padding: 0 0 0 10px;
     background: rgba(255, 255, 255, .02);
     border-radius: 8px;
     font-size: .8rem
@@ -767,8 +768,8 @@ body.has-bg-image .bg-overlay {
 }
 
 .set-remove {
-    width: 24px;
-    height: 24px;
+    width: 44px;
+    height: 44px;
     border: none;
     background: none;
     color: var(--text-muted);
