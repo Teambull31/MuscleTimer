@@ -276,6 +276,9 @@
                     <h1 class="tab-title">📈 Progression</h1>
                     <p class="tab-subtitle">Suis ton évolution</p>
                 </header>
+                <div class="position-grid people-chips" id="people-chips" role="group" aria-label="Personne affichée" hidden></div>
+                <p class="no-data-msg" id="people-msg" role="status" hidden></p>
+                <div id="progress-content">
                 <div class="weekly-card" id="weight-card">
                     <div class="weekly-card-title">⚖️ Poids</div>
                     <p class="weight-summary"><strong id="weight-value"></strong><span id="weight-diff"></span></p>
@@ -303,7 +306,7 @@
                             <option value="all">Tous les poids</option>
                         </select></div>
                 </div>
-                <p class="no-data-msg" id="no-data-msg">Sélectionne un exercice pour voir ta progression</p>
+                <p class="no-data-msg" id="no-data-msg">Sélectionne un exercice pour voir la progression</p>
                 <div class="chart-container" id="chart-container" style="display:none"><canvas
                         id="progress-chart"></canvas></div>
                 <div class="weekly-card" id="weekly-stats-card" style="display:none"></div>
@@ -311,6 +314,7 @@
                     <h2 class="history-title">📋 Historique des séances</h2>
                     <div id="history-list" class="history-list"></div><button class="clear-history-btn"
                         id="clear-history-btn" style="display:none">🗑️ Effacer l'historique</button>
+                </div>
                 </div>
             </div>
         </section>

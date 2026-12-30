@@ -2192,6 +2192,19 @@ body.has-bg-image .bg-overlay {
     padding: 3px 10px
 }
 
+/* === CHOIX DE LA PERSONNE === */
+.people-chips {
+    flex-wrap: wrap;
+    margin-bottom: 16px
+}
+
+.people-chips .pos-btn {
+    flex: 0 1 auto;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis
+}
+
 /* === CARTE DE POIDS === */
 .weight-summary {
     display: flex;

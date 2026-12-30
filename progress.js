@@ -6,8 +6,11 @@
 const ProgressManager = (function () {
     'use strict';
 
+    const escapeHtml = SessionManager.escapeHtml;
     let dom = {};
     let chartInstance = null;
+    let people = [], reloadPeople = null; // the people I follow, and how to read that list again
+    let viewed = null;                    // who is on screen: null for me, else { id, name, sessions, weights }, in memory only
 
     function init() {
         dom = {
@@ -18,73 +21,108 @@ const ProgressManager = (function () {
             chartCanvas: document.getElementById('progress-chart'),
             noDataMsg: document.getElementById('no-data-msg'),
             historyList: document.getElementById('history-list'),
-            clearHistoryBtn: document.getElementById('clear-history-btn')
+            clearHistoryBtn: document.getElementById('clear-history-btn'),
+            people: document.getElementById('people-chips'),
+            message: document.getElementById('people-msg'),
+            content: document.getElementById('progress-content')
         };
 
         bindEvents();
     }
 
     function onTabActivated() {
-        WeightCard.render(Store.getWeights(), true);
+        if (viewed) show(viewed); else render(); // someone else is read again each time: the server decides
+    }
+
+    // My own data changed, by a sync for instance
+    function refresh() { if (!viewed) render(); }
+
+    function shownSessions() { return viewed ? viewed.sessions : SessionManager.getSessions(); }
+
+    function render() {
+        WeightCard.render(viewed ? viewed.weights : Store.getWeights(), !viewed);
         populateExerciseSelect();
+        showExercise();
         renderWeeklyStats();
         renderHistory();
     }
 
+    // ---- Whose progress: me, or someone I follow ----
+    function setPeople(list, reload) {
+        people = list;
+        reloadPeople = reload;
+        if (viewed && !people.some(p => p.id === viewed.id)) show(null); else renderPeople();
+    }
+
+    function renderPeople() {
+        dom.people.hidden = !people.length;
+        dom.people.replaceChildren(...[null, ...people].map(person => {
+            const btn = document.createElement('button');
+            const active = (person && person.id) === (viewed && viewed.id);
+            btn.className = active ? 'pos-btn active' : 'pos-btn';
+            btn.setAttribute('aria-pressed', active);
+            btn.textContent = person ? person.name : 'Moi';
+            btn.addEventListener('click', () => show(person));
+            return btn;
+        }));
+    }
+
+    async function show(person) {
+        const current = viewed = person && { id: person.id, name: person.name, sessions: [], weights: [] };
+        renderPeople();
+        dom.progressExerciseSelect.value = '';
+        render(); // for someone else: empties the screen, so that nothing of the previous person stays
+        say(person ? 'Chargement…' : '');
+        if (!person) return;
+        try {
+            const data = await Cloud.readPerson(person.id);
+            if (viewed !== current) return; // someone else was chosen in the meantime
+            if (!data) {
+                window.showToast(`${person.name} ne partage plus ses progrès`, 'info');
+                show(null);
+                reloadPeople();
+                return;
+            }
+            Object.assign(current, data);
+            render();
+            say('');
+        } catch (e) {
+            if (viewed !== current) return;
+            say(e.code === 'reconnect' ? 'Reconnecte-toi dans les réglages pour voir cette personne.' : 'Pas de réseau : les données de la personne suivie se lisent en ligne.');
+        }
+    }
+
+    // A message takes the place of the whole screen
+    function say(text) {
+        dom.message.textContent = text;
+        dom.message.hidden = !text;
+        dom.content.hidden = !!text;
+    }
+
     function renderWeeklyStats() {
         const card = document.getElementById('weekly-stats-card');
-        if (!card) return;
-        const sessions = SessionManager.getSessions();
-        if (sessions.length === 0) { card.style.display = 'none'; return; }
+        const html = weeklyHtml(shownSessions(), Date.now());
+        card.innerHTML = html;
+        card.style.display = html ? '' : 'none';
+    }
 
-        const now = Date.now();
-        const weekMs = 7 * 24 * 60 * 60 * 1000;
-        const weeklySessions = sessions.filter(s => (now - new Date(s.date).getTime()) <= weekMs);
-
-        if (weeklySessions.length === 0) { card.style.display = 'none'; return; }
-        card.style.display = '';
-
-        let totalVolume = 0;
-        let totalSets = 0;
+    function weeklyHtml(sessions, now) {
+        const week = sessions.filter(s => now - Date.parse(s.date) <= 7 * 24 * 60 * 60 * 1000);
+        if (!week.length) return '';
+        const total = field => week.reduce((sum, s) => sum + (Number(s[field]) || 0), 0);
         const muscles = {};
-
-        weeklySessions.forEach(s => {
-            totalVolume += s.totalVolume || 0;
-            totalSets += s.totalSets || 0;
-            (s.exercises || []).forEach(ex => {
-                muscles[ex.muscle] = (muscles[ex.muscle] || 0) + 1;
-            });
-        });
-
-        const sortedMuscles = Object.entries(muscles)
-            .sort((a, b) => b[1] - a[1])
-            .slice(0, 4)
-            .map(([m]) => m);
-
-        const muscleChips = sortedMuscles.map(m => `<span class="wk-muscle-chip">${m}</span>`).join('');
-
-        card.innerHTML = `
+        week.forEach(s => s.exercises.forEach(ex => { muscles[ex.muscle] = (muscles[ex.muscle] || 0) + 1; }));
+        const top = Object.entries(muscles).sort((a, b) => b[1] - a[1]).slice(0, 4);
+        const item = (value, label) => `<div class="wk-item"><span class="wk-value">${value}</span><span class="wk-label">${label}</span></div>`;
+        return `
             <div class="weekly-card-title">📅 Cette semaine</div>
-            <div class="weekly-grid">
-                <div class="wk-item">
-                    <span class="wk-value">${weeklySessions.length}</span>
-                    <span class="wk-label">Séances</span>
-                </div>
-                <div class="wk-item">
-                    <span class="wk-value">${totalSets}</span>
-                    <span class="wk-label">Séries</span>
-                </div>
-                <div class="wk-item">
-                    <span class="wk-value">${formatVolumeShort(totalVolume)}</span>
-                    <span class="wk-label">Volume</span>
-                </div>
-            </div>
-            ${sortedMuscles.length ? `<div class="weekly-muscles">${muscleChips}</div>` : ''}
+            <div class="weekly-grid">${item(week.length, 'Séances')}${item(total('totalSets'), 'Séries')}${item(formatVolumeShort(total('totalVolume')), 'Volume')}</div>
+            ${top.length ? `<div class="weekly-muscles">${top.map(([m]) => `<span class="wk-muscle-chip">${escapeHtml(m)}</span>`).join('')}</div>` : ''}
         `;
     }
 
     function populateExerciseSelect() {
-        const sessions = SessionManager.getSessions();
+        const sessions = shownSessions();
         const exerciseSet = new Map();
 
         for (const session of sessions) {
@@ -109,16 +147,10 @@ const ProgressManager = (function () {
         if (currentValue && exerciseSet.has(currentValue)) {
             select.value = currentValue;
         }
-
-        if (exerciseSet.size === 0) {
-            dom.noDataMsg.style.display = 'block';
-            dom.chartContainer.style.display = 'none';
-            dom.progressWeightSelect.parentElement.style.display = 'none';
-        }
     }
 
     function populateWeightSelect(exerciseId) {
-        const sessions = SessionManager.getSessions();
+        const sessions = shownSessions();
         const weights = new Set();
 
         for (const session of sessions) {
@@ -132,6 +164,7 @@ const ProgressManager = (function () {
         }
 
         const select = dom.progressWeightSelect;
+        const currentValue = select.value;
         select.innerHTML = '<option value="all">Tous les poids</option>';
 
         const sortedWeights = [...weights].sort((a, b) => a - b);
@@ -142,11 +175,12 @@ const ProgressManager = (function () {
             select.appendChild(opt);
         }
 
+        select.value = weights.has(Number(currentValue)) ? currentValue : 'all';
         select.parentElement.style.display = sortedWeights.length > 0 ? 'flex' : 'none';
     }
 
     function renderChart(exerciseId, weightFilter) {
-        const sessions = SessionManager.getSessions();
+        const sessions = shownSessions();
 
         // Collect data points: { date, maxReps, weight, volume }
         const dataPoints = [];
@@ -314,7 +348,7 @@ const ProgressManager = (function () {
 
     // ---- Session history ----
     function renderHistory() {
-        const sessions = SessionManager.getSessions();
+        const sessions = shownSessions();
         const list = dom.historyList;
 
         if (sessions.length === 0) {
@@ -323,38 +357,29 @@ const ProgressManager = (function () {
             return;
         }
 
-        dom.clearHistoryBtn.style.display = 'block';
+        dom.clearHistoryBtn.style.display = viewed ? 'none' : 'block';
 
-        // Sessions are stored most recent first
-        list.innerHTML = sessions.map(session => {
-            const dateStr = formatDate(session.date);
-            const volume = session.totalVolume || 0;
-            const sets = session.totalSets || 0;
-            const exoCount = session.exercises ? session.exercises.length : 0;
-            const durationStr = session.duration ? formatDuration(session.duration) : '—';
+        list.innerHTML = historyHtml(sessions);
+    }
 
-                const notesHtml = session.notes
-                ? `<div class="history-notes">📝 ${session.notes.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>`
-                : '';
-
-            return `
+    function historyHtml(sessions) {
+        return sessions.map(s => `
         <div class="history-card">
           <div class="history-header">
-            <span class="history-date">📅 ${dateStr}</span>
-            <span class="history-duration">⏱️ ${durationStr}</span>
+            <span class="history-date">📅 ${formatDate(s.date)}</span>
+            <span class="history-duration">⏱️ ${Number(s.duration) ? formatDuration(Number(s.duration)) : '—'}</span>
           </div>
           <div class="history-stats">
-            <span>🏋️ ${exoCount} exo</span>
-            <span>📊 ${sets} séries</span>
-            <span>💪 ${formatVolumeShort(volume)}</span>
+            <span>🏋️ ${s.exercises.length} exo</span>
+            <span>📊 ${Number(s.totalSets) || 0} séries</span>
+            <span>💪 ${formatVolumeShort(Number(s.totalVolume) || 0)}</span>
           </div>
           <div class="history-exercises">
-            ${(session.exercises || []).map(e => `<span class="history-exo-tag">${e.emoji} ${e.name}</span>`).join('')}
+            ${s.exercises.map(e => `<span class="history-exo-tag">${escapeHtml(e.emoji)} ${escapeHtml(e.name)}</span>`).join('')}
           </div>
-          ${notesHtml}
+          ${s.notes ? `<div class="history-notes">📝 ${escapeHtml(s.notes)}</div>` : ''}
         </div>
-      `;
-        }).join('');
+      `).join('');
     }
 
     function formatDate(isoStr) {
@@ -377,35 +402,34 @@ const ProgressManager = (function () {
     // ---- Events ----
     function bindEvents() {
         dom.progressExerciseSelect.addEventListener('change', () => {
-            const exoId = dom.progressExerciseSelect.value;
-            if (!exoId) {
-                dom.chartContainer.style.display = 'none';
-                dom.progressWeightSelect.parentElement.style.display = 'none';
-                dom.noDataMsg.style.display = 'block';
-                dom.noDataMsg.textContent = 'Sélectionne un exercice pour voir ta progression';
-                return;
-            }
-            populateWeightSelect(exoId);
-            renderChart(exoId, 'all');
+            dom.progressWeightSelect.value = 'all';
+            showExercise();
         });
 
-        dom.progressWeightSelect.addEventListener('change', () => {
-            const exoId = dom.progressExerciseSelect.value;
-            if (exoId) renderChart(exoId, dom.progressWeightSelect.value);
-        });
+        dom.progressWeightSelect.addEventListener('change', showExercise);
 
         dom.clearHistoryBtn.addEventListener('click', () => {
-            if (confirm('Supprimer tout l\'historique des séances ?')) {
+            const everywhere = Store.get(Sync.OWNER_KEY) ? '\nLa suppression vaut pour tous tes appareils et pour les personnes qui te suivent.' : '';
+            if (confirm('Supprimer tout l\'historique des séances ?' + everywhere)) {
                 SessionManager.clearSessions();
-                renderHistory();
-                populateExerciseSelect();
-                if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
-                dom.chartContainer.style.display = 'none';
-                dom.noDataMsg.style.display = 'block';
-                dom.noDataMsg.textContent = 'Aucune donnée disponible';
+                render();
             }
         });
     }
 
-    return { init, onTabActivated };
+    function showExercise() {
+        const exoId = dom.progressExerciseSelect.value;
+        if (exoId) {
+            populateWeightSelect(exoId);
+            renderChart(exoId, dom.progressWeightSelect.value);
+            return;
+        }
+        if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+        dom.chartContainer.style.display = 'none';
+        dom.progressWeightSelect.parentElement.style.display = 'none';
+        dom.noDataMsg.style.display = 'block';
+        dom.noDataMsg.textContent = shownSessions().length ? 'Sélectionne un exercice pour voir la progression' : 'Aucune donnée disponible';
+    }
+
+    return { init, onTabActivated, refresh, setPeople, historyHtml, weeklyHtml };
 })();
