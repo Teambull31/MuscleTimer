@@ -1,4 +1,4 @@
-/* Exercise Database — 100 exercises, 7 muscle groups */
+/* Exercise Database — 89 exercises, 13 zones of the body */
 var ExercisesDB = (function () {
     'use strict';
     var exercises = [
@@ -91,23 +91,63 @@ var ExercisesDB = (function () {
         { id: 'bicycle-crunch', name: 'Crunch vélo', muscle: 'Abdos', emoji: '🔥', execution: 'Allongé, alterner coude droit vers genou gauche et coude gauche vers genou droit en pédalant.', tips: 'Mouvement lent et contrôlé. Ne tirez pas sur la nuque. Excellent pour les obliques.' },
         { id: 'dragon-flag', name: 'Dragon flag', muscle: 'Abdos', emoji: '🔥', execution: 'Allongé sur un banc, tenir le banc derrière la tête. Lever le corps tendu, puis descendre lentement.', tips: 'Exercice très avancé. Commencez par des variantes avec les genoux pliés. Exige un gainage total.' },
         { id: 'v-ups', name: 'V-ups', muscle: 'Abdos', emoji: '🔥', execution: 'Allongé, lever simultanément les jambes tendues et le buste pour former un V. Toucher les pieds avec les mains.', tips: 'Mouvement explosif. Gardez les jambes tendues. Excellent pour les abdominaux supérieurs et inférieurs.' },
-        { id: 'hollow-body', name: 'Hollow body hold', muscle: 'Abdos', emoji: '🔥', execution: 'Allongé, creuser le bas du dos contre le sol, lever légèrement les jambes et les épaules. Maintenir.', tips: 'Position fondamentale en gymnastique. Le bas du dos doit rester collé au sol. Respirez normalement.' }
+        { id: 'hollow-body', name: 'Hollow body hold', muscle: 'Abdos', emoji: '🔥', execution: 'Allongé, creuser le bas du dos contre le sol, lever légèrement les jambes et les épaules. Maintenir.', tips: 'Position fondamentale en gymnastique. Le bas du dos doit rester collé au sol. Respirez normalement.' },
+        // LOMBAIRES
+        { id: 'back-extension', name: 'Extension lombaire au banc', muscle: 'Lombaires', emoji: '🧗', execution: 'Au banc à 45°, hanches sur le coussin, pieds calés. Descendre le buste dos droit, puis remonter jusqu\'à l\'alignement du corps.', tips: 'Arrêtez-vous dans l\'alignement, sans cambrer. Remontez en serrant les fessiers.' },
+        { id: 'superman', name: 'Superman', muscle: 'Lombaires', emoji: '🧗', execution: 'Allongé sur le ventre, bras tendus devant. Décoller en même temps les bras, la poitrine et les jambes, tenir 2 secondes, puis reposer.', tips: 'Petite amplitude, regard vers le sol. Sans matériel, idéal pour commencer.' },
+        // AVANT-BRAS
+        { id: 'wrist-curl', name: 'Flexion des poignets', muscle: 'Avant-bras', emoji: '💪', execution: 'Assis, avant-bras posés sur les cuisses, paumes vers le haut, haltères en main. Laisser descendre les poignets, puis les enrouler vers le haut.', tips: 'Charge légère et mouvement lent. Les avant-bras ne décollent pas des cuisses.' },
+        { id: 'reverse-wrist-curl', name: 'Extension des poignets', muscle: 'Avant-bras', emoji: '💪', execution: 'Assis, avant-bras posés sur les cuisses, paumes vers le bas. Monter le dos de la main vers le plafond, puis redescendre contrôlé.', tips: 'Prenez moins lourd qu\'en flexion : ces muscles sont plus petits.' },
+        // CHEVILLES
+        { id: 'tibialis-raise', name: 'Relevé de pointes', muscle: 'Chevilles', emoji: '🦵', execution: 'Dos au mur, talons posés 30 cm devant soi, jambes tendues. Monter les pointes de pied vers les tibias, puis redescendre lentement.', tips: 'Trop dur ? Rapprochez les talons du mur. Travaille l\'avant du tibia et la tenue de la cheville.' },
+        { id: 'single-leg-balance', name: 'Équilibre sur une jambe', muscle: 'Chevilles', emoji: '🦵', execution: 'Debout sur un pied, genou légèrement fléchi. Tenir 30 secondes sans poser l\'autre pied, puis changer de côté.', tips: 'Gardez un appui à portée de main. Trop facile ? Montez sur un coussin.' }
 
     ];
 
-    var muscles = ['Pectoraux', 'Dos', 'Épaules', 'Biceps', 'Triceps', 'Jambes', 'Abdos'];
-    var muscleEmojis = { 'Pectoraux': '🏋️', 'Dos': '🧗', 'Épaules': '🫡', 'Biceps': '💪', 'Triceps': '⬇️', 'Jambes': '🦵', 'Abdos': '🔥' };
+    // Zones of the body, in the order of the filter
+    var muscles = ['Pectoraux', 'Dos', 'Lombaires', 'Épaules', 'Biceps', 'Triceps', 'Avant-bras', 'Abdos', 'Quadriceps', 'Fessiers', 'Ischio-jambiers', 'Mollets', 'Chevilles'];
+    // What an exercise really works, main zone first, where its group ("muscle", kept in the history) is too vague
+    var zones = {
+        'hammer-curl': ['Biceps', 'Avant-bras'],
+        'reverse-curl': ['Avant-bras', 'Biceps'],
+        'back-extension': ['Lombaires', 'Fessiers', 'Ischio-jambiers'],
+        'superman': ['Lombaires', 'Fessiers'],
+        'squat': ['Quadriceps', 'Fessiers'],
+        'leg-press': ['Quadriceps', 'Fessiers'],
+        'lunges': ['Quadriceps', 'Fessiers'],
+        'leg-extension': ['Quadriceps'],
+        'leg-curl': ['Ischio-jambiers'],
+        'calf-raise': ['Mollets'],
+        'romanian-deadlift': ['Ischio-jambiers', 'Fessiers', 'Lombaires'],
+        'hip-thrust': ['Fessiers'],
+        'goblet-squat': ['Quadriceps', 'Fessiers'],
+        'bulgarian-split-squat': ['Quadriceps', 'Fessiers'],
+        'sumo-squat': ['Fessiers', 'Quadriceps'],
+        'nordic-curl': ['Ischio-jambiers'],
+        'seated-calf-raise': ['Mollets'],
+        'hack-squat': ['Quadriceps'],
+        'step-up': ['Fessiers', 'Quadriceps'],
+        'glute-bridge': ['Fessiers'],
+        'deadlift': ['Lombaires', 'Fessiers', 'Ischio-jambiers', 'Dos'],
+        'sumo-deadlift': ['Fessiers', 'Ischio-jambiers', 'Dos'],
+        'rack-pull': ['Dos', 'Lombaires']
+    };
+    function zonesOf(ex) { return zones[ex.id] || [ex.muscle]; }
+
+    // "epaules" finds "Épaules"
+    function plain(text) { return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, ''); }
 
     return {
         exercises: exercises,
         muscles: muscles,
-        muscleEmojis: muscleEmojis,
-        search: function (query, muscleFilter) {
-            var q = (query || '').toLowerCase().trim();
+        zones: zonesOf,
+        search: function (query, zone) {
+            var q = plain(query || '').trim();
             return exercises.filter(function (ex) {
-                var matchQuery = !q || ex.name.toLowerCase().indexOf(q) !== -1 || ex.muscle.toLowerCase().indexOf(q) !== -1;
-                var matchMuscle = !muscleFilter || muscleFilter === 'Tous' || ex.muscle === muscleFilter;
-                return matchQuery && matchMuscle;
+                var words = [ex.name, ex.muscle].concat(zonesOf(ex));
+                var matchQuery = words.some(function (w) { return plain(w).indexOf(q) !== -1; });
+                var matchZone = !zone || zone === 'Tous' || ex.muscle === zone || zonesOf(ex).indexOf(zone) !== -1;
+                return matchQuery && matchZone;
             });
         },
         getById: function (id) {

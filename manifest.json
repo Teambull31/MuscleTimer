@@ -5,14 +5,14 @@
     "start_url": ".",
     "scope": ".",
     "display": "standalone",
-    "background_color": "#0a0a1a",
-    "theme_color": "#0a0a1a",
+    "background_color": "#07070c",
+    "theme_color": "#07070c",
     "orientation": "portrait",
     "lang": "fr",
     "icons": [
         {
             "src": "icon-192.svg",
-            "sizes": "192x192",
+            "sizes": "192x192 512x512",
             "type": "image/svg+xml",
             "purpose": "any"
         },
@@ -20,7 +20,7 @@
             "src": "icon-512.svg",
             "sizes": "512x512",
             "type": "image/svg+xml",
-            "purpose": "any"
+            "purpose": "maskable"
         }
     ]
 }

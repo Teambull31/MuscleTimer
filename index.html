@@ -3,27 +3,138 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="theme-color" content="#0a0a1a">
+    <meta name="theme-color" content="#07070c">
     <title>MuscleTimer</title>
     <meta name="description" content="Chronomètre de repos intelligent et suivi de musculation.">
     <script src="vendor/chart.umd.js"></script>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon-192.svg">
-    <link rel="apple-touch-icon" href="icon-192.svg">
+    <link rel="apple-touch-icon" href="icon-180.png">
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
+    <!-- Drawings, called with <use>. Icons: Lucide (vendor/lucide.LICENSE). Body: our own, half of it is drawn and mirrored. -->
+    <svg class="drawings" aria-hidden="true">
+        <defs>
+            <g id="half-front">
+                <path d="M0 8.6C1.8 8.6 3 8.2 3 8.2L3.2 10.8C5 11.9 7.6 12.3 9.2 13L8.4 24.5C7.8 27.5 7.3 29 7.6 32.4C7.9 35.4 8.7 38.6 9.2 41L0 44Z" />
+                <path class="delts" d="M8.3 12.9C12 12.9 14.6 15.3 14.6 19.4C14.6 20.6 14.3 21.6 13.8 22.4C11.6 21.9 9.6 20.2 8.9 17.6Z" />
+                <path class="arms" d="M10 21.4C11 22.6 12.4 23.4 14 23.7C15.3 26.4 15.6 29.6 14.6 32.2C12.9 32.6 11.5 32 10.8 30.9C9.7 28.2 9.4 24.4 10 21.4Z" />
+                <path class="forearms" d="M11.2 32.4C12.3 33.3 13.6 33.5 14.9 33.2C16.4 36.4 16.8 39.6 16.4 42.6L14 43.2C13.5 39.8 12.2 36.2 11.2 32.4Z" />
+                <path d="M14.1 44L16.5 43.4C17.1 45.2 16.9 47.2 15.9 48.4C14.7 48.2 13.9 46.4 14.1 44Z" />
+                <path class="chest line" d="M.5 13.9C3 12.9 6 13.2 7.7 14.3C8.9 16.6 9 19.4 7.9 21.6C5.8 23.6 2.6 23.6 .5 22.2Z" />
+                <path class="abs line" d="M.5 24.4C2 24.9 3.7 24.9 5 24.4C5.3 25.6 5.2 27 5 28.1H.5ZM.5 28.9H4.9C4.8 30.3 4.7 31.4 4.6 32.4H.5ZM.5 33.2H4.6C4.5 35.8 3.4 38.6 .5 40.6Z" />
+                <path class="quads line" d="M9.5 41.2C11.3 46.4 11 52.6 8.8 58C7.2 59 5.2 59 3.8 58C1.9 53.6 .8 48.8 .7 44.8C3.6 44.4 6.8 43.2 9.5 41.2Z" />
+                <path d="M4 59.4C5.6 60.2 7.2 60.2 8.6 59.4C9.9 63 9.6 66.6 7.9 70H4.9C3.6 66.6 3.2 63.2 4 59.4Z" />
+                <path class="ankles" d="M4.9 70.7H7.9C8 72 8.7 72.6 8.6 73.6C8.5 74.4 8.2 74.8 8.2 75.4H4.7C4.7 74.8 4.3 74.4 4.2 73.6C4.2 72.6 4.9 72 4.9 70.7Z" />
+                <path d="M4.7 76.1H8.2L9.6 78.4C9.8 79 9.3 79.4 8.6 79.4H4.5Z" />
+            </g>
+            <g id="half-back">
+                <path d="M0 8.6C1.8 8.6 3 8.2 3 8.2L3.2 10.8C5 11.9 7.6 12.3 9.2 13L8.4 24.5C7.8 27.5 7.3 29 7.6 32.4C7.9 35.4 8.7 38.6 9.2 41L0 44Z" />
+                <path class="delts" d="M8.3 12.9C12 12.9 14.6 15.3 14.6 19.4C14.6 20.6 14.3 21.6 13.8 22.4C11.6 21.9 9.6 20.2 8.9 17.6Z" />
+                <path class="arms" d="M10 21.4C11 22.6 12.4 23.4 14 23.7C15.3 26.4 15.6 29.6 14.6 32.2C12.9 32.6 11.5 32 10.8 30.9C9.7 28.2 9.4 24.4 10 21.4Z" />
+                <path class="forearms" d="M11.2 32.4C12.3 33.3 13.6 33.5 14.9 33.2C16.4 36.4 16.8 39.6 16.4 42.6L14 43.2C13.5 39.8 12.2 36.2 11.2 32.4Z" />
+                <path d="M14.1 44L16.5 43.4C17.1 45.2 16.9 47.2 15.9 48.4C14.7 48.2 13.9 46.4 14.1 44Z" />
+                <path class="lats line" d="M.5 9.6L3 10.9C5 12 6.8 12.6 7.9 13.2C6.3 15.4 3 17.2 .5 22.6ZM8.4 15.2C9.3 19 9 22.8 7.5 26C5.4 27.6 2.8 28.4 .5 28.8V25C2.4 20.6 5.6 17.6 8.4 15.2Z" />
+                <path class="lumbar line" d="M.5 29.9C2.8 29.5 5.2 28.6 7.1 27.2C6.8 29.8 6.9 32.6 7.5 35.2C5.2 34.4 2.6 34.6 .5 35.8Z" />
+                <path class="glutes line" d="M.5 37C2.8 35.4 6.4 35.4 8.5 36.8C10.6 39.6 10.8 43 9.2 45.6C6.6 47.8 2.6 47.6 .5 45.4Z" />
+                <path class="hams line" d="M10 47C10.8 51 10.2 54.8 8.8 58C7.9 58.8 7 59 6.2 58.6L5.2 48.9C7 48.8 8.6 48.2 10 47ZM.8 47.4C2.1 48.4 3.6 48.9 5.2 48.9L6.2 58.6C5.4 58.8 4.5 58.6 3.8 58C2.2 54.4 1.2 50.8 .8 47.4Z" />
+                <path d="M4 59.4C5.6 60.2 7.2 60.2 8.6 59.4C9.9 63 9.6 66.6 7.9 70H4.9C3.6 66.6 3.2 63.2 4 59.4Z" />
+                <path class="ankles" d="M4.9 70.7H7.9C8 72 8.7 72.6 8.6 73.6C8.5 74.4 8.2 74.8 8.2 75.4H4.7C4.7 74.8 4.3 74.4 4.2 73.6C4.2 72.6 4.9 72 4.9 70.7Z" />
+                <path class="calves line" d="M8.7 59.6C10 63.2 9.6 66.8 7.9 69.4C7 68.8 6.5 67.6 6.4 66L6.3 60.2C7.2 60.3 8 60.1 8.7 59.6ZM3.9 59.6C4.7 60.1 5.5 60.3 6.3 60.2L6.4 66.4C6.2 68.4 5.6 69.8 5 70.4C3.5 66.8 3 63.2 3.9 59.6Z" />
+                <path d="M4.8 76.1H8.1L8.7 78.3C8.8 79 8.4 79.4 7.8 79.4H5.1C4.5 79.4 4.2 79 4.3 78.4Z" />
+            </g>
+        </defs>
+        <symbol id="body-front" viewBox="-20 0 40 80">
+            <circle cy="5" r="3.9" /><use href="#half-front" /><use href="#half-front" transform="scale(-1 1)" />
+        </symbol>
+        <symbol id="body-back" viewBox="-20 0 40 80">
+            <circle cy="5" r="3.9" /><use href="#half-back" /><use href="#half-back" transform="scale(-1 1)" />
+        </symbol>
+        <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+        <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></symbol>
+        <symbol id="i-trash" viewBox="0 0 24 24"><path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></symbol>
+        <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2" /><path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2" /><path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3" /><path d="M4 22h16" /><path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z" /><path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3" /></symbol>
+        <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528" /></symbol>
+        <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z" /></symbol>
+        <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></symbol>
+        <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" /><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" /><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" /></symbol>
+        <symbol id="i-weight" viewBox="0 0 24 24"><circle cx="12" cy="5" r="3" /><path d="M6.5 8a2 2 0 0 0-1.905 1.46L2.1 18.5A2 2 0 0 0 4 21h16a2 2 0 0 0 1.925-2.54L19.4 9.5A2 2 0 0 0 17.48 8Z" /></symbol>
+        <symbol id="i-notes" viewBox="0 0 24 24"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4" /><path d="M2 6h4" /><path d="M2 10h4" /><path d="M2 14h4" /><path d="M2 18h4" /><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z" /></symbol>
+        <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 3v12" /><path d="m17 8-5-5-5 5" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /></symbol>
+        <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /></symbol>
+        <symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></symbol>
+        <symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></symbol>
+        <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="2" /></symbol>
+        <symbol id="i-tip" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" /><path d="M9 18h6" /><path d="M10 22h4" /></symbol>
+        <symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" /></symbol>
+        <symbol id="i-timer" viewBox="0 0 24 24"><line x1="10" x2="14" y1="2" y2="2" /><line x1="12" x2="15" y1="14" y2="11" /><circle cx="12" cy="14" r="8" /></symbol>
+        <symbol id="i-dumbbell" viewBox="0 0 24 24"><path d="M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z" /><path d="m2.5 21.5 1.4-1.4" /><path d="m20.1 3.9 1.4-1.4" /><path d="M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z" /><path d="m9.6 14.4 4.8-4.8" /></symbol>
+        <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16" /><path d="m19 9-5 5-4-4-3 3" /></symbol>
+        <symbol id="i-warning" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></symbol>
+        <symbol id="i-error" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><line x1="12" x2="12" y1="8" y2="12" /><line x1="12" x2="12.01" y1="16" y2="16" /></symbol>
+    </svg>
+
+    <!-- The gym behind the app: iron plates, lit by the colour of the recovery -->
+    <div class="scene" id="scene" aria-hidden="true">
+        <svg class="drawings">
+            <defs>
+                <linearGradient id="iron" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#fff" stop-opacity=".15" />
+                    <stop offset=".5" stop-color="#fff" stop-opacity=".04" />
+                    <stop offset="1" stop-color="#fff" stop-opacity=".1" />
+                </linearGradient>
+                <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#fff" stop-opacity=".5" />
+                    <stop class="lit" offset=".4" stop-opacity=".14" />
+                    <stop class="lit" offset="1" stop-opacity=".8" />
+                </linearGradient>
+                <path id="plate-line" d="M-139 0A139 139 0 1 1 139 0A139 139 0 1 1 -139 0" />
+                <path id="plate-grip" d="M-39 -67.5A78 78 0 0 1 39 -67.5" />
+            </defs>
+            <symbol id="plate-iron" viewBox="-200 -200 400 400">
+                <circle r="192" fill="url(#iron)" stroke="url(#edge)" stroke-width="1.8" />
+                <circle r="178" fill="none" stroke="#fff" stroke-opacity=".09" />
+                <circle r="170" fill="none" stroke="#000" stroke-opacity=".4" stroke-width="3" />
+                <circle r="113" fill="#000" fill-opacity=".16" stroke="#fff" stroke-opacity=".12" />
+                <circle r="43" fill="url(#iron)" stroke="url(#edge)" stroke-width="1.4" />
+                <circle r="23" fill="#000" fill-opacity=".85" stroke="#fff" stroke-opacity=".3" />
+            </symbol>
+            <symbol id="plate-marks" viewBox="-200 -200 400 400">
+                <g fill="none" stroke-linecap="round">
+                    <g stroke="#fff" stroke-opacity=".12" stroke-width="29">
+                        <use href="#plate-grip" /><use href="#plate-grip" transform="rotate(120)" /><use href="#plate-grip" transform="rotate(240)" />
+                    </g>
+                    <g stroke="#08080c" stroke-width="26">
+                        <use href="#plate-grip" /><use href="#plate-grip" transform="rotate(120)" /><use href="#plate-grip" transform="rotate(240)" />
+                    </g>
+                </g>
+                <text class="engraved" text-anchor="middle">
+                    <textPath href="#plate-line" startOffset="25%">MUSCLETIMER</textPath>
+                    <textPath href="#plate-line" startOffset="75%">20 KG</textPath>
+                </text>
+            </symbol>
+        </svg>
+        <div class="plate plate-a"><svg><use href="#plate-iron" /></svg><svg class="spin"><use href="#plate-marks" /></svg></div>
+        <div class="plate plate-b"><svg><use href="#plate-iron" /></svg><svg class="spin"><use href="#plate-marks" /></svg></div>
+        <div class="plate plate-c"><svg><use href="#plate-iron" /></svg><svg class="spin"><use href="#plate-marks" /></svg></div>
+    </div>
     <div id="bg-layer" class="bg-layer"></div>
     <div class="bg-overlay"></div>
-    <div id="settings-panel" class="settings-panel">
-        <div class="settings-content">
-            <div class="settings-header">
-                <h2>Réglages</h2><button id="close-settings" class="close-btn">&times;</button>
+
+    <div id="settings-panel" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <div class="modal-sheet">
+            <div class="modal-handle"></div>
+            <div class="modal-header">
+                <h2 id="settings-title">Réglages</h2><button id="close-settings" class="close-btn" aria-label="Fermer"><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button>
             </div>
+            <div class="sheet-body">
             <div class="settings-section" id="account" hidden>
                 <h3>Compte</h3>
                 <form id="login-form">
@@ -79,41 +190,31 @@
                             anciennes et tes notes, ainsi que ton poids. Tu peux arrêter à tout moment.</p>
                         <div class="data-controls">
                             <button type="submit" class="export-btn">Partager</button>
-                            <button type="button" class="export-btn" id="share-cancel">Annuler</button>
+                            <button type="button" class="import-btn-label" id="share-cancel">Annuler</button>
                         </div>
                     </form>
                 </details>
             </div>
             <div class="settings-section">
-                <h3>Thème</h3>
-                <div class="theme-grid" id="theme-grid">
-                    <button class="theme-swatch" data-theme="night" title="Nuit"><span
-                            style="background:linear-gradient(135deg,#0a0a1a,#1a1a3e)"></span></button>
-                    <button class="theme-swatch" data-theme="ocean" title="Océan"><span
-                            style="background:linear-gradient(135deg,#0a1628,#0d3b66)"></span></button>
-                    <button class="theme-swatch" data-theme="purple" title="Violet"><span
-                            style="background:linear-gradient(135deg,#1a0a2e,#3d1a6e)"></span></button>
-                    <button class="theme-swatch" data-theme="forest" title="Forêt"><span
-                            style="background:linear-gradient(135deg,#0a1a0a,#1a3e1a)"></span></button>
-                    <button class="theme-swatch" data-theme="fire" title="Feu"><span
-                            style="background:linear-gradient(135deg,#1a0a0a,#6e1a1a)"></span></button>
+                <h3>Ambiance</h3>
+                <div class="theme-grid" id="theme-grid" role="group" aria-label="Ambiance">
+                    <button class="theme-swatch active" data-theme="night">Nuit</button>
+                    <button class="theme-swatch" data-theme="ocean">Océan</button>
+                    <button class="theme-swatch" data-theme="purple">Violet</button>
+                    <button class="theme-swatch" data-theme="forest">Forêt</button>
+                    <button class="theme-swatch" data-theme="fire">Feu</button>
                 </div>
             </div>
             <div class="settings-section">
                 <h3>Image de fond</h3>
                 <div class="bg-image-controls">
-                    <label class="upload-btn" for="bg-upload"><svg width="18" height="18" viewBox="0 0 24 24"
-                            fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                            <polyline points="17 8 12 3 7 8" />
-                            <line x1="12" y1="3" x2="12" y2="15" />
-                        </svg> Choisir une image</label>
+                    <label class="upload-btn" for="bg-upload"><svg class="icon" aria-hidden="true"><use href="#i-image" /></svg> Choisir une image</label>
                     <input type="file" id="bg-upload" accept="image/*" hidden>
-                    <button id="remove-bg" class="remove-bg-btn">Supprimer le fond</button>
+                    <button id="remove-bg" class="remove-bg-btn">Retirer l'image</button>
                 </div>
             </div>
             <div class="settings-section">
-                <h3>Position</h3>
+                <h3>Position du timer</h3>
                 <div class="position-grid" id="position-grid">
                     <button class="pos-btn" data-pos="top">Haut</button>
                     <button class="pos-btn active" data-pos="center">Centre</button>
@@ -123,130 +224,142 @@
             <div class="settings-section">
                 <h3>Données</h3>
                 <div class="data-controls">
-                    <button class="export-btn" id="export-data-btn">📤 Exporter</button>
-                    <label class="import-btn-label" for="import-data-input">📥 Importer
+                    <button class="import-btn-label" id="export-data-btn"><svg class="icon" aria-hidden="true"><use href="#i-upload" /></svg> Exporter</button>
+                    <label class="import-btn-label" for="import-data-input"><svg class="icon" aria-hidden="true"><use href="#i-download" /></svg> Importer
                         <input type="file" id="import-data-input" accept=".json" hidden>
                     </label>
                 </div>
             </div>
+            </div>
         </div>
     </div>
-    <div id="exercise-modal" class="modal-overlay">
-        <div class="modal-sheet">
+    <div id="exercise-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="exercise-title">
+        <div class="modal-sheet modal-sheet-full">
             <div class="modal-handle"></div>
             <div class="modal-header">
-                <h2>Ajouter un exercice</h2><button id="close-exercise-modal" class="close-btn">&times;</button>
+                <h2 id="exercise-title">Ajouter un exercice</h2><button id="close-exercise-modal" class="close-btn" aria-label="Fermer"><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button>
             </div>
-            <input type="text" id="exercise-search" class="search-input" placeholder="🔍 Rechercher..."
-                autocomplete="off">
-            <div class="muscle-filter-scroll" id="muscle-filter"></div>
+            <label class="search-field"><svg class="icon" aria-hidden="true"><use href="#i-search" /></svg><input type="search" id="exercise-search" class="search-input"
+                    placeholder="Squat, fessiers, dos…" aria-label="Rechercher un exercice" autocomplete="off" enterkeyhint="search"></label>
+            <div class="muscle-filter-scroll" id="muscle-filter" role="group" aria-label="Zone travaillée"></div>
             <div class="exercise-results-list" id="exercise-results"></div>
         </div>
     </div>
-    <div id="exercise-detail-modal" class="modal-overlay">
-        <div class="modal-sheet modal-sheet-sm">
+    <div id="exercise-detail-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="detail-name">
+        <div class="modal-sheet">
             <div class="modal-handle"></div>
             <div class="modal-header">
-                <h2 id="detail-name">Exercice</h2><button id="close-detail-modal" class="close-btn">&times;</button>
+                <h2 id="detail-name">Exercice</h2><button id="close-detail-modal" class="close-btn" aria-label="Fermer"><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button>
             </div>
-            <span class="detail-badge" id="detail-muscle"></span>
-            <div class="detail-section">
-                <h3>🎯 Exécution</h3>
-                <p id="detail-execution"></p>
-            </div>
-            <div class="detail-section">
-                <h3>💡 Conseils</h3>
-                <p id="detail-tips"></p>
+            <div class="sheet-body">
+                <div class="figures" id="detail-figures"></div>
+                <p class="detail-badge" id="detail-muscle"></p>
+                <div class="detail-section">
+                    <h3><svg class="icon" aria-hidden="true"><use href="#i-target" /></svg> Exécution</h3>
+                    <p id="detail-execution"></p>
+                </div>
+                <div class="detail-section">
+                    <h3><svg class="icon" aria-hidden="true"><use href="#i-tip" /></svg> Conseils</h3>
+                    <p id="detail-tips"></p>
+                </div>
             </div>
         </div>
     </div>
-    <div id="recap-modal" class="modal-overlay">
-        <div class="modal-sheet modal-sheet-recap">
+    <div id="recap-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="recap-title">
+        <div class="modal-sheet">
             <div class="modal-handle"></div>
-            <div class="recap-header"><span class="recap-emoji">🎉</span>
-                <h2>Séance terminée !</h2>
+            <div class="modal-header recap-header">
+                <svg class="recap-check" viewBox="0 0 72 72" aria-hidden="true">
+                    <circle cx="36" cy="36" r="32" pathLength="1" />
+                    <path d="M22.5 37 32 46.5 50 27" pathLength="1" />
+                </svg>
+                <h2 id="recap-title">Séance terminée</h2>
             </div>
-            <div class="recap-stats-grid">
-                <div class="recap-stat"><span class="recap-stat-value" id="recap-exercises">0</span><span
-                        class="recap-stat-label">Exercices</span></div>
-                <div class="recap-stat"><span class="recap-stat-value" id="recap-sets">0</span><span
-                        class="recap-stat-label">Séries</span></div>
-                <div class="recap-stat accent"><span class="recap-stat-value" id="recap-volume">0 kg</span><span
-                        class="recap-stat-label">Volume total</span></div>
-                <div class="recap-stat"><span class="recap-stat-value" id="recap-duration">0min</span><span
-                        class="recap-stat-label">Durée</span></div>
-            </div>
-            <div class="recap-details" id="recap-details"></div>
-            <div id="recap-notes-block" style="display:none" class="recap-notes-section">
-                <span class="recap-notes-label">📝 Notes</span>
-                <span id="recap-notes-text"></span>
+            <div class="sheet-body">
+                <div class="recap-stats-grid">
+                    <div class="recap-stat"><span class="recap-stat-value" id="recap-exercises">0</span><span
+                            class="recap-stat-label">Exercices</span></div>
+                    <div class="recap-stat"><span class="recap-stat-value" id="recap-sets">0</span><span
+                            class="recap-stat-label">Séries</span></div>
+                    <div class="recap-stat"><span class="recap-stat-value" id="recap-volume">0 kg</span><span
+                            class="recap-stat-label">Volume</span></div>
+                    <div class="recap-stat"><span class="recap-stat-value" id="recap-duration">0 min</span><span
+                            class="recap-stat-label">Durée</span></div>
+                </div>
+                <div class="recap-details" id="recap-details"></div>
+                <div id="recap-notes-block" style="display:none" class="recap-notes-section">
+                    <span class="recap-notes-label">Notes</span>
+                    <span id="recap-notes-text"></span>
+                </div>
             </div>
             <div class="recap-actions">
-                <button id="close-recap-modal" class="recap-close-btn">Voir historique</button>
-                <button id="new-session-btn" class="recap-new-btn">Nouvelle séance</button>
+                <button id="new-session-btn" class="recap-close-btn">Nouvelle séance</button>
+                <button id="close-recap-modal" class="recap-new-btn">Voir l'historique</button>
             </div>
         </div>
     </div>
     <!-- PRESETS MODAL -->
-    <div id="presets-modal" class="modal-overlay">
+    <div id="presets-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="presets-title">
         <div class="modal-sheet">
             <div class="modal-handle"></div>
             <div class="modal-header">
-                <h2>⭐ Mes presets</h2><button id="close-presets-modal" class="close-btn">&times;</button>
+                <h2 id="presets-title">Mes presets</h2><button id="close-presets-modal" class="close-btn" aria-label="Fermer"><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button>
             </div>
             <div id="presets-list" class="presets-list"></div>
-            <div id="presets-empty" class="presets-empty"><span class="empty-icon">⭐</span>
-                <p>Aucun preset sauvegardé</p>
-                <p class="empty-hint">Ajoute des exercices puis sauvegarde comme preset</p>
+            <div id="presets-empty" class="presets-empty"><span class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-bookmark" /></svg></span>
+                <p>Aucun preset pour l'instant</p>
+                <p class="empty-hint">Ajoute des exercices à ta séance, puis touche « Sauvegarder ».</p>
             </div>
         </div>
     </div>
     <!-- SAVE PRESET PROMPT -->
-    <div id="save-preset-modal" class="modal-overlay">
-        <div class="modal-sheet modal-sheet-sm">
+    <div id="save-preset-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="save-preset-title">
+        <div class="modal-sheet">
             <div class="modal-handle"></div>
             <div class="modal-header">
-                <h2>💾 Sauvegarder le preset</h2><button id="close-save-preset" class="close-btn">&times;</button>
+                <h2 id="save-preset-title">Sauvegarder le preset</h2><button id="close-save-preset" class="close-btn" aria-label="Fermer"><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button>
             </div>
             <div class="save-preset-form">
-                <input type="text" id="preset-name-input" class="search-input"
-                    placeholder="Nom du preset (ex: Push day)" autocomplete="off" maxlength="40">
-                <button id="confirm-save-preset" class="preset-save-confirm-btn">💾 Sauvegarder</button>
+                <input type="text" id="preset-name-input" class="search-input" aria-label="Nom du preset"
+                    placeholder="Haut du corps, jambes…" autocomplete="off" maxlength="40" enterkeyhint="done">
+                <button id="confirm-save-preset" class="preset-save-confirm-btn">Sauvegarder</button>
             </div>
         </div>
     </div>
-    <div class="app-wrapper">
+    <div class="app-wrapper" id="app-wrapper">
+        <button id="open-settings" class="gear-btn" aria-label="Réglages"><svg class="icon" aria-hidden="true"><use href="#i-settings" /></svg></button>
         <div class="weekly-card moved" id="moved" hidden>
             <strong>MuscleTimer a changé d'adresse</strong>
             <p class="account-note">Exporte tes données ici, puis importe-les à la nouvelle adresse : Réglages, Importer.</p>
             <div class="data-controls">
-                <button type="button" class="export-btn" id="moved-export">📤 Exporter</button>
+                <button type="button" class="export-btn" id="moved-export"><svg class="icon" aria-hidden="true"><use href="#i-upload" /></svg> Exporter</button>
                 <a class="export-btn" href="https://muscletimer.teambull31.workers.dev/">Nouvelle adresse</a>
             </div>
         </div>
-        <button id="open-settings" class="gear-btn" aria-label="Paramètres"><svg width="22" height="22"
-                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                stroke-linejoin="round">
-                <circle cx="12" cy="12" r="3" />
-                <path
-                    d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.32 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-            </svg></button>
         <section id="tab-timer" class="tab-content active">
             <div id="app" class="app align-center">
-                <header class="header">
-                    <h1 class="logo">MUSCLE<span class="accent">TIMER</span></h1>
-                    <p class="subtitle">Repos intelligent</p>
+                <header class="tab-header">
+                    <h1 class="tab-title">Muscle<span>Timer</span></h1>
                 </header>
-                <div class="mode-toggle"><button class="mode-btn active" data-mode="rpe">RPE</button><button
+                <!-- The dial is worth five minutes: one mark per minute -->
+                <div class="timer-container" id="timer-container">
+                    <div class="ring-track"></div>
+                    <div class="ring-arc"></div>
+                    <div class="ring-end ring-start"></div>
+                    <div class="ring-end ring-head"></div>
+                    <div class="timer-inner" role="timer"><span class="timer-display" id="timer-display">0:00</span><span
+                            class="timer-label" id="timer-label">Choisis ton effort</span></div>
+                </div>
+                <div class="mode-toggle" role="group" aria-label="Façon de noter l'effort"><button class="mode-btn active" data-mode="rpe">RPE</button><button
                         class="mode-btn" data-mode="feeling">Ressenti</button>
                     <div class="mode-indicator"></div>
                 </div>
                 <div id="rpe-selector" class="selector-grid visible">
                     <button class="rpe-btn" data-rpe="6">6</button><button class="rpe-btn"
-                        data-rpe="7">7</button><button class="rpe-btn" data-rpe="7.5">7.5</button><button
+                        data-rpe="7">7</button><button class="rpe-btn" data-rpe="7.5">7,5</button><button
                         class="rpe-btn" data-rpe="8">8</button>
-                    <button class="rpe-btn" data-rpe="8.5">8.5</button><button class="rpe-btn"
-                        data-rpe="9">9</button><button class="rpe-btn" data-rpe="9.5">9.5</button><button
+                    <button class="rpe-btn" data-rpe="8.5">8,5</button><button class="rpe-btn"
+                        data-rpe="9">9</button><button class="rpe-btn" data-rpe="9.5">9,5</button><button
                         class="rpe-btn" data-rpe="10">10</button>
                 </div>
                 <div id="feeling-selector" class="selector-grid feeling-grid">
@@ -259,96 +372,75 @@
                     <button class="feeling-btn" data-feeling="exhausting"><span class="feeling-emoji">🔥</span><span
                             class="feeling-label">Épuisant</span></button>
                 </div>
-                <div class="timer-container" id="timer-container"><svg class="timer-ring" viewBox="0 0 200 200">
-                        <circle class="ring-bg" cx="100" cy="100" r="90" />
-                        <circle class="ring-progress" id="ring-progress" cx="100" cy="100" r="90" />
-                    </svg>
-                    <div class="timer-inner"><span class="timer-display" id="timer-display">--:--</span><span
-                            class="timer-label" id="timer-label">Sélectionne un niveau</span></div>
-                </div>
-                <div class="time-adjuster" id="time-adjuster"><button class="adj-btn" id="adj-minus">-15s</button><span
-                        class="adj-label">Ajuster</span><button class="adj-btn" id="adj-plus">+15s</button></div>
-                <button class="start-btn" id="start-btn" disabled><span class="start-text"
-                        id="start-text">DÉMARRER</span>
-                    <div class="start-ripple"></div>
-                </button>
+                <div class="time-adjuster" id="time-adjuster"><button class="adj-btn" id="adj-minus"
+                        aria-label="Enlever 15 secondes">−15</button><button class="start-btn" id="start-btn" disabled><span
+                            id="start-text">Démarrer</span></button><button class="adj-btn" id="adj-plus"
+                        aria-label="Ajouter 15 secondes">+15</button></div>
                 <!-- PROGRAMMABLE TIMER -->
                 <div class="free-timer-card" id="free-timer-card">
-                    <div class="free-timer-header">
-                        <span class="free-timer-title">⏱ Timer libre</span>
+                    <div class="free-timer-ring-wrap" id="free-timer-ring-wrap">
+                        <svg class="free-timer-ring" viewBox="0 0 120 120" aria-hidden="true">
+                            <circle class="ring-bg" cx="60" cy="60" r="52" />
+                            <circle class="free-ring-progress" id="free-ring-progress" cx="60" cy="60" r="52" />
+                        </svg>
+                        <svg class="icon" aria-hidden="true"><use href="#i-timer" /></svg>
                     </div>
                     <div class="free-timer-body">
-                        <div class="free-timer-ring-wrap" id="free-timer-ring-wrap">
-                            <svg class="free-timer-ring" viewBox="0 0 120 120">
-                                <circle class="ring-bg" cx="60" cy="60" r="52" />
-                                <circle class="free-ring-progress" id="free-ring-progress" cx="60" cy="60" r="52" />
-                            </svg>
-                            <div class="free-timer-inner">
-                                <span class="free-timer-display" id="free-timer-display">--:--</span>
-                            </div>
-                        </div>
-                        <div class="free-timer-controls">
-                            <div class="free-timer-inputs" id="free-timer-inputs">
-                                <div class="free-input-group">
-                                    <input type="number" id="free-min" class="free-time-input" value="5" min="0"
-                                        max="99" placeholder="0">
-                                    <label>min</label>
-                                </div>
-                                <span class="free-input-sep">:</span>
-                                <div class="free-input-group">
-                                    <input type="number" id="free-sec" class="free-time-input" value="0" min="0"
-                                        max="59" placeholder="0">
-                                    <label>sec</label>
-                                </div>
-                            </div>
-                            <button class="free-start-btn" id="free-start-btn">▶ START</button>
+                        <h2 class="card-title">Timer libre</h2>
+                        <span class="free-timer-display" id="free-timer-display" role="timer">0:00</span>
+                        <div class="free-timer-inputs" id="free-timer-inputs">
+                            <label class="free-input-group"><input type="number" id="free-min" class="free-time-input" value="5" min="0"
+                                    max="99" placeholder="0" inputmode="numeric">min</label>
+                            <label class="free-input-group"><input type="number" id="free-sec" class="free-time-input" value="0" min="0"
+                                    max="59" placeholder="0" inputmode="numeric">s</label>
                         </div>
                     </div>
+                    <button class="free-start-btn" id="free-start-btn">Lancer</button>
                 </div>
             </div>
         </section>
         <section id="tab-session" class="tab-content">
             <div class="tab-scroll">
                 <header class="tab-header">
-                    <h1 class="tab-title">🏋️ Séance</h1>
-                    <p class="tab-subtitle">Log tes exercices et séries</p>
+                    <h1 class="tab-title">Séance</h1>
+                    <p class="tab-subtitle" id="session-day"></p>
                 </header>
                 <div class="session-stats" id="session-stats" style="display:none">
                     <div class="ss-item"><span class="ss-value" id="stat-exercises">0</span><span
-                            class="ss-label">Exos</span></div>
+                            class="ss-label">Exercices</span></div>
                     <div class="ss-item"><span class="ss-value" id="stat-sets">0</span><span
                             class="ss-label">Séries</span></div>
-                    <div class="ss-item ss-accent"><span class="ss-value" id="stat-volume">0 kg</span><span
+                    <div class="ss-item"><span class="ss-value" id="stat-volume">0 kg</span><span
                             class="ss-label">Volume</span></div>
                 </div>
                 <div id="exercise-list" class="exercise-list"></div>
-                <div id="session-empty" class="session-empty"><span class="empty-icon">🏋️</span>
-                    <p>Aucun exercice ajouté</p>
-                    <p class="empty-hint">Commence par ajouter un exercice ci-dessous</p>
+                <div id="session-empty" class="session-empty"><div class="figures" id="empty-figures"></div>
+                    <p>On travaille quoi aujourd'hui&nbsp;?</p>
+                    <p class="empty-hint">Touche un muscle, ou repars d'un preset.</p>
                 </div>
+                <button class="add-exercise-btn" id="add-exercise-btn"><svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg> Ajouter un exercice</button>
                 <div class="session-preset-actions">
-                    <button class="preset-load-btn" id="load-preset-btn">⭐ Charger un preset</button>
-                    <button class="preset-save-btn" id="save-preset-btn" style="display:none">💾 Sauvegarder</button>
+                    <button class="preset-load-btn" id="load-preset-btn"><svg class="icon" aria-hidden="true"><use href="#i-bookmark" /></svg> Mes presets</button>
+                    <button class="preset-save-btn" id="save-preset-btn" style="display:none">Sauvegarder</button>
                 </div>
-                <button class="add-exercise-btn" id="add-exercise-btn"><span>+</span> Ajouter un exercice</button>
                 <div class="session-notes-wrap" id="session-notes-wrap" style="display:none">
-                    <label class="notes-label" for="session-notes">📝 Notes de séance</label>
-                    <textarea id="session-notes" class="session-notes-textarea" placeholder="Ressenti, objectifs, commentaires..."></textarea>
+                    <label class="notes-label" for="session-notes">Notes</label>
+                    <textarea id="session-notes" class="session-notes-textarea" placeholder="Sensations, douleur, objectif de la prochaine fois…"></textarea>
                 </div>
-                <button class="end-session-btn" id="end-session-btn" style="display:none">🏁 Terminer la séance</button>
+                <button class="end-session-btn" id="end-session-btn" style="display:none"><svg class="icon" aria-hidden="true"><use href="#i-flag" /></svg> Terminer la séance</button>
             </div>
         </section>
         <section id="tab-progress" class="tab-content">
             <div class="tab-scroll">
                 <header class="tab-header">
-                    <h1 class="tab-title">📈 Progression</h1>
-                    <p class="tab-subtitle">Suis ton évolution</p>
+                    <h1 class="tab-title">Progression</h1>
                 </header>
                 <div class="position-grid people-chips" id="people-chips" role="group" aria-label="Personne affichée" hidden></div>
                 <p class="no-data-msg" id="people-msg" role="status" hidden></p>
                 <div id="progress-content">
+                <div class="weekly-card" id="weekly-stats-card" style="display:none"></div>
                 <div class="weekly-card" id="weight-card">
-                    <div class="weekly-card-title">⚖️ Poids</div>
+                    <h2 class="card-title">Poids</h2>
                     <p class="weight-summary"><strong id="weight-value"></strong><span id="weight-diff"></span></p>
                     <div class="weight-plot" id="weight-plot" hidden><canvas id="weight-chart" role="img"></canvas></div>
                     <details id="weight-edit">
@@ -364,54 +456,46 @@
                         </form>
                     </details>
                 </div>
-                <div class="progress-controls">
-                    <div class="select-wrapper"><label>Exercice</label><select id="progress-exercise-select"
-                            class="custom-select">
-                            <option value="">— Choisir un exercice —</option>
-                        </select></div>
-                    <div class="select-wrapper" style="display:none"><label>Poids</label><select
-                            id="progress-weight-select" class="custom-select">
-                            <option value="all">Tous les poids</option>
-                        </select></div>
+                <div class="weekly-card" id="exercise-progress">
+                    <h2 class="card-title">Exercice</h2>
+                    <div class="progress-controls">
+                        <select id="progress-exercise-select" class="custom-select" aria-label="Exercice"></select>
+                        <div class="select-wrapper" style="display:none"><select id="progress-weight-select" class="custom-select" aria-label="Charge">
+                                <option value="all">Toutes les charges</option>
+                            </select></div>
+                    </div>
+                    <p class="no-data-msg" id="no-data-msg" style="display:none"></p>
+                    <div class="chart-container" id="chart-container" style="display:none">
+                        <div class="position-grid" id="metric-grid" role="group" aria-label="Mesure">
+                            <button class="pos-btn active" data-metric="weight" aria-pressed="true">Charge</button>
+                            <button class="pos-btn" data-metric="reps" aria-pressed="false">Reps</button>
+                            <button class="pos-btn" data-metric="volume" aria-pressed="false">Volume</button>
+                        </div>
+                        <p class="weight-summary"><strong id="metric-value"></strong><span id="metric-diff"></span></p>
+                        <div class="chart-plot"><canvas id="progress-chart" role="img"></canvas></div>
+                    </div>
                 </div>
-                <p class="no-data-msg" id="no-data-msg">Sélectionne un exercice pour voir la progression</p>
-                <div class="chart-container" id="chart-container" style="display:none"><canvas
-                        id="progress-chart"></canvas></div>
-                <div class="weekly-card" id="weekly-stats-card" style="display:none"></div>
                 <div class="history-section">
-                    <h2 class="history-title">📋 Historique des séances</h2>
+                    <h2 class="history-title">Historique</h2>
                     <div id="history-list" class="history-list"></div><button class="clear-history-btn"
-                        id="clear-history-btn" style="display:none">🗑️ Effacer l'historique</button>
+                        id="clear-history-btn" style="display:none"><svg class="icon" aria-hidden="true"><use href="#i-trash" /></svg> Effacer l'historique</button>
                 </div>
                 </div>
             </div>
         </section>
         <nav class="bottom-nav" id="bottom-nav">
-            <button class="nav-tab active" data-tab="timer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="2">
-                    <circle cx="12" cy="13" r="8" />
-                    <path d="M12 9v4l2 2" />
-                    <path d="M5 3L2 6" />
-                    <path d="M22 6l-3-3" />
-                    <path d="M12 5V3" />
-                </svg><span>Timer</span></button>
-            <button class="nav-tab" data-tab="session"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="2">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                    <polyline points="14 2 14 8 20 8" />
-                    <line x1="16" y1="13" x2="8" y2="13" />
-                    <line x1="16" y1="17" x2="8" y2="17" />
-                </svg><span>Séance</span></button>
-            <button class="nav-tab" data-tab="progress"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="2">
-                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
-                </svg><span>Progression</span></button>
+            <button class="nav-tab active" data-tab="timer" aria-label="Timer"><svg class="icon" aria-hidden="true"><use href="#i-timer" /></svg><span id="nav-time">Timer</span></button>
+            <button class="nav-tab" data-tab="session"><svg class="icon" aria-hidden="true"><use href="#i-dumbbell" /></svg><span>Séance</span></button>
+            <button class="nav-tab" data-tab="progress"><svg class="icon" aria-hidden="true"><use href="#i-chart" /></svg><span>Progression</span></button>
         </nav>
     </div>
+    <div class="toasts" id="toasts" role="status"></div>
     <!-- Capacitor runtime: adds registerPlugin() on Android; on the web it is inert -->
     <script src="vendor/capacitor.js"></script>
     <script src="store.js"></script>
     <script src="native.js"></script>
+    <script src="icons.js"></script>
+    <script src="motion.js"></script>
     <script src="exercises-db.js"></script>
     <script src="session.js"></script>
     <script src="weights.js"></script>

@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
-const NAMES = ['Store', 'Sync', 'Cloud', 'SessionManager', 'ProgressManager', 'WeightCard', 'Account', 'Follow'];
+const NAMES = ['Store', 'Sync', 'Cloud', 'Icons', 'Motion', 'ExercisesDB', 'SessionManager', 'ProgressManager', 'WeightCard', 'Account', 'Follow'];
 
 const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
 

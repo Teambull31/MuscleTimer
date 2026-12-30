@@ -16,6 +16,12 @@
     'easy': 60, 'moderate': 120, 'hard': 180, 'exhausting': 270
   };
 
+  // What each RPE means, shown in the dial
+  const RPE_TEXT = {
+    '6': '4 reps ou plus en réserve', '7': '3 reps en réserve', '7.5': '2 à 3 reps en réserve', '8': '2 reps en réserve',
+    '8.5': '1 à 2 reps en réserve', '9': '1 rep en réserve', '9.5': '0 à 1 rep en réserve', '10': 'Aucune rep en réserve'
+  };
+
   // ---- State ----
   let currentMode = 'rpe';
   let selectedRestTime = 0;
@@ -27,6 +33,7 @@
   let isRunning = false;
   let restLabel = 'Repos'; // shown in the Android notification
   let selectedRpe = null;  // tagged on the last logged set when the rest starts
+  let effortText = '';     // what was chosen, in words
 
   // Free timer state
   let freeTimerInterval = null;
@@ -37,6 +44,7 @@
 
   // ---- DOM refs ----
   const app = document.getElementById('app');
+  const scene = document.getElementById('scene');
   const bgLayer = document.getElementById('bg-layer');
   const modeBtns = document.querySelectorAll('.mode-btn');
   const modeIndicator = document.querySelector('.mode-indicator');
@@ -47,7 +55,6 @@
   const timerDisplay = document.getElementById('timer-display');
   const timerLabel = document.getElementById('timer-label');
   const timerContainer = document.getElementById('timer-container');
-  const ringProgress = document.getElementById('ring-progress');
   const timeAdjuster = document.getElementById('time-adjuster');
   const adjMinus = document.getElementById('adj-minus');
   const adjPlus = document.getElementById('adj-plus');
@@ -57,11 +64,10 @@
   // Free timer DOM refs
   const freeRingProgress = document.getElementById('free-ring-progress');
   const freeTimerDisplay = document.getElementById('free-timer-display');
-  const freeTimerRingWrap = document.getElementById('free-timer-ring-wrap');
+  const freeTimerCard = document.getElementById('free-timer-card');
   const freeStartBtn = document.getElementById('free-start-btn');
   const freeMinInput = document.getElementById('free-min');
   const freeSecInput = document.getElementById('free-sec');
-  const freeTimerInputs = document.getElementById('free-timer-inputs');
   const FREE_CIRCUMFERENCE = 2 * Math.PI * 52;
 
   // Settings
@@ -77,8 +83,8 @@
   const bottomNav = document.getElementById('bottom-nav');
   const navTabs = document.querySelectorAll('.nav-tab');
   const tabContents = document.querySelectorAll('.tab-content');
-
-  const CIRCUMFERENCE = 2 * Math.PI * 90;
+  const timerTab = document.querySelector('.nav-tab[data-tab="timer"]');
+  const navTime = document.getElementById('nav-time');
 
   // ---- Utility ----
   function formatTime(seconds) {
@@ -87,10 +93,37 @@
     return `${m}:${s.toString().padStart(2, '0')}`;
   }
 
-  function setRingProgress(fraction) {
-    const offset = CIRCUMFERENCE * (1 - fraction);
-    ringProgress.style.strokeDashoffset = offset;
+  // ---- Recovery: one colour for the dial, the keys, the navigation and the light of the gym ----
+  const DIAL = 300; // seconds in a full turn
+  const scale = Motion.readScale(getComputedStyle(document.documentElement).getPropertyValue('--scale'));
+  const light = Motion.readScale(getComputedStyle(document.documentElement).getPropertyValue('--light'));
+  const recoveryColor = seconds => Motion.colorAt(scale, seconds / DIAL);
+  let litAt = 0;
+
+  function showRecovery(seconds) {
+    const color = seconds > 0 ? recoveryColor(seconds) : ''; // empty: back to the colour of the theme
+    timerContainer.classList.toggle('set', seconds > 0);
+    timerContainer.style.setProperty('--t', Math.min(1, seconds / DIAL));
+    app.style.setProperty('--effort', color);
+    timerTab.style.setProperty('--effort', color);
+    // the light fills the screen: repainting it four times a second would drain the battery
+    if (isRunning && Date.now() - litAt < 5000) return;
+    litAt = Date.now();
+    document.body.style.setProperty('--glow', color && Motion.colorAt(light, seconds / DIAL));
   }
+
+  // 'ready' at the end of a rest, 'record' for a personal record
+  function flashScene(kind) { scene.className = 'scene ' + kind; }
+  scene.addEventListener('animationend', () => { scene.className = 'scene'; });
+
+  // Each key shows the rest it gives, and the colour it starts with
+  [...rpeBtns, ...feelingBtns].forEach(btn => {
+    const seconds = RPE_MAP[btn.dataset.rpe] || FEELING_MAP[btn.dataset.feeling];
+    const time = document.createElement('small');
+    time.textContent = formatTime(seconds);
+    btn.append(time);
+    btn.style.setProperty('--c', recoveryColor(seconds));
+  });
 
   // ---- Audio (Web Audio API) ----
   let audioCtx = null;
@@ -127,14 +160,22 @@
   }
 
   // ---- Tab Navigation ----
+  const scrolls = {}; // where each tab was left
   function switchTab(tabName) {
+    const from = document.querySelector('.nav-tab.active').dataset.tab;
+    if (from === tabName) { window.scrollTo(0, 0); return; }
+    scrolls[from] = window.scrollY;
     navTabs.forEach(t => t.classList.toggle('active', t.dataset.tab === tabName));
     tabContents.forEach(tc => tc.classList.toggle('active', tc.id === `tab-${tabName}`));
 
+    if (tabName === 'session') {
+      document.getElementById('session-day').textContent = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+    }
     // Notify progress tab when activated
     if (tabName === 'progress') {
       ProgressManager.onTabActivated();
     }
+    window.scrollTo({ top: scrolls[tabName] || 0, behavior: 'instant' });
   }
 
   // ---- Mode switching ----
@@ -169,6 +210,7 @@
     selectedRestTime = baseRestTime;
     selectedRpe = parseFloat(rpe);
     restLabel = 'Repos · RPE ' + rpe;
+    effortText = RPE_TEXT[rpe];
     updateTimerDisplay();
     startBtn.disabled = false;
     timeAdjuster.classList.add('visible');
@@ -180,7 +222,8 @@
     selectedRestTime = baseRestTime;
     selectedRpe = null;
     const feelingLabel = document.querySelector('.feeling-btn[data-feeling="' + feeling + '"] .feeling-label');
-    restLabel = 'Repos · ' + (feelingLabel ? feelingLabel.textContent : feeling);
+    effortText = feelingLabel ? feelingLabel.textContent : feeling;
+    restLabel = 'Repos · ' + effortText;
     updateTimerDisplay();
     startBtn.disabled = false;
     timeAdjuster.classList.add('visible');
@@ -202,15 +245,9 @@
   }
 
   function updateTimerDisplay() {
-    if (selectedRestTime > 0) {
-      timerDisplay.textContent = formatTime(selectedRestTime);
-      timerLabel.textContent = 'Temps de repos';
-      setRingProgress(1);
-    } else {
-      timerDisplay.textContent = '--:--';
-      timerLabel.textContent = 'Sélectionne un niveau';
-      setRingProgress(0);
-    }
+    timerDisplay.textContent = formatTime(selectedRestTime);
+    timerLabel.textContent = selectedRestTime > 0 ? effortText : 'Choisis ton effort';
+    showRecovery(selectedRestTime);
   }
 
   // ---- Timer ----
@@ -245,7 +282,9 @@
     keepScreenOn();
     timerContainer.classList.add('running');
     timerContainer.classList.remove('finished');
-    startText.textContent = 'ANNULER';
+    timerLabel.textContent = 'Repos en cours';
+    timerTab.classList.add('running');
+    startText.textContent = 'Annuler';
     startBtn.classList.add('cancel');
     disableSelectors(true);
     clearInterval(timerInterval);
@@ -254,11 +293,21 @@
   }
 
   function tickTimer() {
-    timerRemaining = Math.max(0, Math.ceil((timerEndAt - Date.now()) / 1000));
+    const left = Math.max(0, timerEndAt - Date.now()) / 1000;
+    timerRemaining = Math.ceil(left);
     if (timerRemaining <= 0) { finishTimer(); return; }
-    timerDisplay.textContent = formatTime(timerRemaining);
-    timerLabel.textContent = 'Repos en cours';
-    setRingProgress(timerRemaining / timerTotal);
+    timerDisplay.textContent = navTime.textContent = formatTime(timerRemaining);
+    timerContainer.classList.toggle('last', timerRemaining <= 3);
+    showRecovery(left);
+  }
+
+  function showStopped() {
+    timerContainer.classList.remove('running', 'last');
+    timerTab.classList.remove('running');
+    navTime.textContent = 'Timer'; // it showed the time left
+    startText.textContent = 'Démarrer';
+    startBtn.classList.remove('cancel');
+    disableSelectors(false);
   }
 
   function cancelTimer() {
@@ -267,10 +316,7 @@
     timerInterval = null;
     isRunning = false;
     releaseScreen();
-    timerContainer.classList.remove('running', 'finished');
-    startText.textContent = 'DÉMARRER';
-    startBtn.classList.remove('cancel');
-    disableSelectors(false);
+    showStopped();
     updateTimerDisplay();
   }
 
@@ -279,19 +325,18 @@
     timerInterval = null;
     isRunning = false;
     releaseScreen();
-    timerContainer.classList.remove('running');
+    showStopped();
     timerContainer.classList.add('finished');
-    startText.textContent = 'DÉMARRER';
-    startBtn.classList.remove('cancel');
-    timerLabel.textContent = 'Repos terminé !';
+    timerLabel.textContent = 'C\'est reparti !';
     timerDisplay.textContent = '0:00';
-    setRingProgress(0);
-    disableSelectors(false);
+    showRecovery(0);
+    flashScene('ready');
     if (!NativeTimer.available) { // on Android the alarm notification rings and vibrates
       navigator.vibrate?.([200, 100, 200]); // not on iOS: Safari has no vibration
       await playDoubleBeep();
     }
     setTimeout(() => {
+      if (isRunning) return; // the next rest has already started
       timerContainer.classList.remove('finished');
       updateTimerDisplay();
     }, 3000);
@@ -313,6 +358,8 @@
     themeGrid.querySelectorAll('.theme-swatch').forEach(s =>
       s.classList.toggle('active', s.dataset.theme === theme)
     );
+    // the bar of the phone, above the app
+    document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.body).getPropertyValue('--bg-primary').trim();
     savePrefs();
   }
 
@@ -416,7 +463,9 @@
   settingsPanel.addEventListener('click', (e) => { if (e.target === settingsPanel) closeSettingsPanel(); });
   themeGrid.addEventListener('click', (e) => {
     const swatch = e.target.closest('.theme-swatch');
-    if (swatch) applyTheme(swatch.dataset.theme);
+    if (!swatch) return;
+    applyTheme(swatch.dataset.theme);
+    ProgressManager.redraw(); // the curves are painted in the colour of the theme
   });
   positionGrid.addEventListener('click', (e) => {
     const posBtn = e.target.closest('.pos-btn');
@@ -447,12 +496,10 @@
   function enterFreeRunning() {
     freeTimerRunning = true;
     keepScreenOn();
-    freeTimerRingWrap.classList.add('running');
-    freeTimerRingWrap.classList.remove('finished');
-    freeStartBtn.textContent = '■ STOP';
+    freeTimerCard.classList.add('running');
+    freeTimerCard.classList.remove('finished');
+    freeStartBtn.textContent = 'Arrêter';
     freeStartBtn.classList.add('cancel');
-    freeTimerInputs.style.opacity = '0.4';
-    freeTimerInputs.style.pointerEvents = 'none';
     clearInterval(freeTimerInterval);
     freeTimerInterval = setInterval(tickFreeTimer, 250);
     tickFreeTimer();
@@ -471,12 +518,9 @@
     freeTimerInterval = null;
     freeTimerRunning = false;
     releaseScreen();
-    freeTimerRingWrap.classList.remove('running', 'finished');
-    freeStartBtn.textContent = '▶ START';
+    freeTimerCard.classList.remove('running');
+    freeStartBtn.textContent = 'Lancer';
     freeStartBtn.classList.remove('cancel');
-    freeTimerInputs.style.opacity = '';
-    freeTimerInputs.style.pointerEvents = '';
-    freeTimerDisplay.textContent = '--:--';
     setFreeRingProgress(0);
   }
 
@@ -485,12 +529,10 @@
     freeTimerInterval = null;
     freeTimerRunning = false;
     releaseScreen();
-    freeTimerRingWrap.classList.remove('running');
-    freeTimerRingWrap.classList.add('finished');
-    freeStartBtn.textContent = '▶ START';
+    freeTimerCard.classList.remove('running');
+    freeTimerCard.classList.add('finished');
+    freeStartBtn.textContent = 'Lancer';
     freeStartBtn.classList.remove('cancel');
-    freeTimerInputs.style.opacity = '';
-    freeTimerInputs.style.pointerEvents = '';
     freeTimerDisplay.textContent = '0:00';
     setFreeRingProgress(0);
     if (!NativeTimer.available) {
@@ -498,8 +540,8 @@
       await playDoubleBeep();
     }
     setTimeout(() => {
-      freeTimerRingWrap.classList.remove('finished');
-      freeTimerDisplay.textContent = '--:--';
+      if (freeTimerRunning) return;
+      freeTimerCard.classList.remove('finished');
     }, 3000);
   }
 
@@ -533,8 +575,25 @@
     syncTimers().catch(e => console.error('[RestTimer] sync', e));
   });
 
+  // ---- Windows: pulled down, closed by Escape, and the page behind cannot be reached ----
+  const appWrapper = document.getElementById('app-wrapper');
+  const sheets = [...document.querySelectorAll('.modal-overlay')];
+  const closeSheets = () => sheets.forEach(s => s.classList.remove('open'));
+  sheets.forEach(s => {
+    s.firstElementChild.tabIndex = -1; // receives the focus when it opens
+    Motion.pullable(s, () => s.classList.remove('open'));
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheets(); });
+  let opener = null;
+  function holdPage() {
+    const open = sheets.find(s => s.classList.contains('open'));
+    if (!!open === appWrapper.inert) return;
+    if (open) opener = document.activeElement;
+    appWrapper.inert = !!open;
+    (open ? open.firstElementChild : opener).focus({ preventScroll: true });
+  }
+
   // ---- The phone's "back" closes the open window instead of leaving the app ----
-  const sheets = [...document.querySelectorAll('.modal-overlay, .settings-panel')];
   const anySheetOpen = () => sheets.some(s => s.classList.contains('open'));
   let sheetEntry = false, leavingEntry = false;
   function addSheetEntry() {
@@ -542,6 +601,7 @@
     sheetEntry = true;
   }
   const sheetWatcher = new MutationObserver(() => {
+    holdPage();
     if (leavingEntry || anySheetOpen() === sheetEntry) return;
     if (!sheetEntry) { addSheetEntry(); return; }
     sheetEntry = false; // closed by its button: take our history entry back
@@ -556,17 +616,19 @@
       return;
     }
     sheetEntry = false;
-    sheets.forEach(s => s.classList.remove('open'));
+    closeSheets();
   });
 
   // ---- Toast notifications ----
+  const toasts = document.getElementById('toasts'); // there from the start: a screen reader reads what enters it
+  const TOAST_ICONS = { success: 'check', error: 'error', info: 'info', warning: 'warning', record: 'trophy' };
   function showToast(message, type, action) {
     type = type || 'info';
-    const existing = document.querySelector('.toast');
-    if (existing) existing.remove();
     const toast = document.createElement('div');
     toast.className = 'toast toast-' + type;
-    toast.textContent = message;
+    toast.innerHTML = Icons.icon(TOAST_ICONS[type]);
+    toast.append(message);
+    if (type === 'record') flashScene('record');
     if (action) {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -575,7 +637,7 @@
       btn.addEventListener('click', () => { toast.remove(); action.run(); });
       toast.appendChild(btn);
     }
-    document.body.appendChild(toast);
+    toasts.replaceChildren(toast);
     requestAnimationFrame(() => {
       requestAnimationFrame(() => toast.classList.add('show'));
     });
@@ -666,7 +728,7 @@
   // ---- Init (after the store has loaded) ----
   Store.ready().then(() => {
     loadPrefs();
-    setRingProgress(0);
+    updateTimerDisplay();
     setFreeRingProgress(0);
     SessionManager.init();
     ProgressManager.init();

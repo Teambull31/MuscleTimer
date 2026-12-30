@@ -79,40 +79,57 @@ const WeightCard = (function () {
     const label = n => new Date(n * DAY).toLocaleDateString('fr-FR', { timeZone: 'UTC', day: '2-digit', month: '2-digit', year: '2-digit' });
 
     function draw(weights) {
-        if (chart) { chart.destroy(); chart = null; }
-        el('plot').hidden = weights.length < 2;
-        if (weights.length < 2) return;
-        const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
-        const ticks = { color: 'rgba(240,240,245,0.5)', font: { family: 'Inter', size: 10 }, precision: 0, maxTicksLimit: 5 };
-        const first = weights[0], last = weights[weights.length - 1];
+        if (chart) chart.destroy();
+        chart = plot(el('chart'), weights.map(w => ({ day: w.day, value: w.kg })), format);
+    }
+
+    // One line in the colour of the theme, for the weight and for the exercises. Hidden until there are two days.
+    function plot(canvas, points, format) {
+        const first = points[0], last = points[points.length - 1];
+        canvas.parentElement.hidden = !first || first.day === last.day;
+        if (canvas.parentElement.hidden) return null;
+        const theme = getComputedStyle(document.body), color = name => theme.getPropertyValue(name).trim();
+        const accent = color('--accent');
+        const ticks = { color: color('--text-muted'), font: { family: 'Inter', size: 11 }, precision: 0, maxTicksLimit: 5 };
         const from = number(first.day), to = number(last.day);
         // start, middle, end: automatic ticks overlap at the right edge
         const marks = [...new Set([from, Math.round((from + to) / 2), to])].map(value => ({ value }));
-        el('chart').setAttribute('aria-label', `Courbe de poids : ${format(first.kg)} le ${label(from)}, ${format(last.kg)} le ${label(to)}`);
-        chart = new Chart(el('chart'), {
+        canvas.setAttribute('aria-label', `Courbe : ${format(first.value)} le ${label(from)}, ${format(last.value)} le ${label(to)}`);
+        return new Chart(canvas, {
             type: 'line',
             data: {
                 datasets: [{
-                    data: weights.map(w => ({ x: number(w.day), y: w.kg })),
-                    borderColor: accent, backgroundColor: accent, borderWidth: 2,
-                    pointRadius: weights.length > 40 ? 0 : 4, pointHoverRadius: 6
+                    data: points.map(p => ({ x: number(p.day), y: p.value })),
+                    borderColor: accent, borderWidth: 2.5, cubicInterpolationMode: 'monotone',
+                    fill: true,
+                    backgroundColor: ({ chart: { ctx, chartArea } }) => {
+                        if (!chartArea) return; // not laid out yet
+                        const fade = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+                        fade.addColorStop(0, accent + '66');
+                        fade.addColorStop(1, accent + '00');
+                        return fade;
+                    },
+                    pointBackgroundColor: accent, pointBorderColor: color('--bg-secondary'), pointBorderWidth: 2, pointHoverRadius: 7,
+                    pointRadius: ({ dataIndex }) => dataIndex === points.length - 1 ? 6 : points.length > 40 ? 0 : 4
                 }]
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
+                animation: matchMedia('(prefers-reduced-motion: reduce)').matches ? false : { duration: 450 },
+                layout: { padding: { right: 6 } },
                 interaction: { mode: 'nearest', axis: 'x', intersect: false },
                 plugins: {
                     legend: { display: false },
-                    tooltip: { displayColors: false, callbacks: { title: items => label(items[0].parsed.x), label: item => format(item.parsed.y) } }
+                    tooltip: { displayColors: false, padding: 10, cornerRadius: 10, callbacks: { title: items => label(items[0].parsed.x), label: item => format(item.parsed.y) } }
                 },
                 scales: {
-                    x: { type: 'linear', bounds: 'data', afterBuildTicks: axis => { axis.ticks = marks; }, ticks: { ...ticks, maxRotation: 0, callback: label }, grid: { display: false } },
-                    y: { grace: 1, ticks, grid: { color: 'rgba(255,255,255,0.05)' } }
+                    x: { type: 'linear', bounds: 'data', border: { display: false }, afterBuildTicks: axis => { axis.ticks = marks; }, ticks: { ...ticks, maxRotation: 0, callback: label }, grid: { display: false } },
+                    y: { grace: 1, border: { display: false }, ticks, grid: { color: 'rgba(255,255,255,0.07)' } }
                 }
             }
         });
     }
 
-    return { parseKg, dayOf, summary, init, render };
+    return { parseKg, dayOf, summary, init, render, plot };
 })();

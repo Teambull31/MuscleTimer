@@ -6,10 +6,12 @@ const { read } = require('./helpers.js');
 
 const html = read('index.html'), worker = read('service-worker.js');
 const cached = eval(worker.match(/ASSET_NAMES = (\[.*?\]);/s)[1]);
+const css = read('style.css');
+const code = ['app.js', 'session.js', 'progress.js', 'icons.js'].map(read).join('\n');
 const built = JSON.parse(read('package.json')).scripts.build.match(/cp -r (.*) www\//)[1].split(' ');
 
 test('every file the page asks for works offline and is published', () => {
-  const asked = [...html.matchAll(/(?:\ssrc|<link[^>]*\shref)="([^"]+)"/g), ...read('style.css').matchAll(/url\(['"]?(?!data:)([^'")]+)/g)].map(m => m[1]);
+  const asked = [...html.matchAll(/(?:\ssrc|<link[^>]*\shref)="([^"]+)"/g), ...css.matchAll(/url\(['"]?(?!data:)([^'")]+)/g)].map(m => m[1]);
   assert.ok(asked.length > 10);
   assert.deepEqual(asked.filter(f => !cached.includes(f)), []);
   for (const f of [...cached, 'index.html', 'service-worker.js', '404.html', '_headers']) {
@@ -59,125 +61,133 @@ test('the notice at the old address points to the real new one', () => {
     assert.match(html, /href="https:\/\/muscletimer\.teambull31\.workers\.dev\/">Nouvelle adresse</);
 });
 
+// Declarations of every rule that names exactly this selector
+const rules = selector => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{};]+)\{([^{}]*)\}/g)]
+    .filter(m => m[1].split(',').some(s => s.trim() === selector)).map(m => m[2]).join(' ');
+
 test('motion: tabs and buttons react, and "reduce motion" is respected', () => {
-    const css = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
-    assert.match(css, /\.tab-content\.active\s*\{[^}]*animation:\s*fadeIn/);
-    assert.match(css, /button:not\(:disabled\):active\s*\{[^}]*scale:/);
-    assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
+    assert.match(rules('.tab-content.active'), /animation:\s*enter/);
+    assert.match(rules('button:not(:disabled):active'), /scale:\s*var\(--press\)/);
+    const reduced = css.match(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\n\}/)[0];
+    assert.match(reduced, /--press: 1/);
+    assert.match(reduced, /transition-property: opacity, color, background-color, border-color, visibility !important; animation: none !important/);
 });
 
 test('buttons used mid-set are at least 44px', () => {
-    const css = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
-    for (const name of ['adj-btn', 'add-set-btn', 'close-btn', 'set-remove', 'exo-remove-btn', 'muscle-chip']) {
-        const rule = css.match(new RegExp(`^\\.${name}\\s*\\{[^}]*\\}`, 'm'))[0];
-        assert.ok(Number(rule.match(/\bheight:\s*(\d+)px/)[1]) >= 44, name);
+    for (const name of ['adj-btn', 'start-btn', 'add-set-btn', 'close-btn', 'gear-btn', 'set-remove', 'exo-info-btn', 'exo-remove-btn', 'muscle-chip', 'pos-btn', 'export-btn', 'free-start-btn', 'toast-action']) {
+        const sizes = [...rules('.' + name).matchAll(/(?:^|[\s;])(?:min-)?height:\s*(\d+)px/g)].map(m => Number(m[1]));
+        assert.ok(Math.max(...sizes) >= 44, `${name}: ${sizes}`);
+    }
+});
+
+test('text fields are at least 16px: below that, an iPhone zooms the page', () => {
+    for (const name of ['search-input', 'custom-select', 'set-input', 'free-time-input', 'session-notes-textarea']) {
+        const sizes = [...rules('.' + name).matchAll(/font-size:\s*([\d.]+)rem/g)].map(m => Number(m[1]));
+        assert.ok(sizes.length && Math.min(...sizes) >= 1, name);
     }
 });
 
 test('end of rest vibrates in the browser, where vibration exists', () => {
-    const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
-    assert.match(app, /if \(!NativeTimer\.available\) \{[^}]*navigator\.vibrate\?\.\(/);
+    assert.match(read('app.js'), /if \(!NativeTimer\.available\) \{[^}]*navigator\.vibrate\?\.\(/);
 });
 
 test('grey text stays readable on every theme (WCAG 4.5:1)', () => {
-    const css = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
     const lum = c => [0.2126, 0.7152, 0.0722].reduce((sum, k, i) => {
         const v = c[i] / 255;
         return sum + k * (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
     }, 0);
-    const backgrounds = [...css.matchAll(/--bg-(?:primary|secondary):\s*#([0-9a-f]{6})/g)]
+    const colors = name => [...css.matchAll(new RegExp(`--${name}:\\s*#([0-9a-f]{6})`, 'g'))]
         .map(m => [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16)));
+    const contrast = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+    const dark = colors('bg-primary'), cards = colors('bg-secondary'), accents = colors('accent');
+    assert.equal(accents.length, 5);
     for (const name of ['muted', 'secondary']) {
         const [r, g, b, a] = css.match(new RegExp(`--text-${name}:\\s*rgba\\(([^)]+)\\)`))[1].split(',').map(Number);
-        for (const bg of backgrounds) {
-            const text = [r, g, b].map((v, i) => a * v + (1 - a) * bg[i]);
-            const ratio = (lum(text) + 0.05) / (lum(bg) + 0.05);
+        for (const bg of [...dark, ...cards]) {
+            const ratio = contrast([r, g, b].map((v, i) => a * v + (1 - a) * bg[i]), bg);
             assert.ok(ratio >= 4.5, `${name} on ${bg}: ${ratio.toFixed(2)}`);
         }
     }
+    accents.forEach((accent, i) => {
+        const tint = cards[i].map((v, c) => v + (accent[c] - v) * 0.17); // --tint, behind accent text
+        assert.ok(contrast(accent, tint) >= 4.5, `accent ${accent} on its tint`);
+        assert.ok(contrast(accent, colors('on-accent')[0]) >= 4.5, `text on the accent ${accent}`);
+    });
 });
 
-test('motion: the chosen effort level pops', () => {
-    const css = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
-    assert.match(css, /\.rpe-btn\.selected,\s*\.feeling-btn\.selected\s*\{[^}]*animation:\s*pop/);
-    assert.match(css, /@keyframes pop\s*\{/);
+test('every icon asked for is in the page', () => {
+    const asked = new Set([...(html + code).matchAll(/#i-([a-z]+)"/g), ...code.matchAll(/\bicon\('([a-z]+)'\)/g)].map(m => m[1]));
+    assert.ok(asked.size > 15);
+    for (const name of asked) assert.match(html, new RegExp(`<symbol id="i-${name}"`));
 });
 
-test('motion: the icon of the tab just opened bounces', () => {
-    const css = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
-    assert.match(css, /\.nav-tab\.active svg\s*\{[^}]*animation:\s*pop/);
+test('a button that only holds an icon says what it does', () => {
+    for (const [button] of html.matchAll(/<button[^>]*>\s*<svg[^>]*><use[^>]*><\/svg>\s*<\/button>/g)) assert.match(button, /aria-label="/);
+});
+
+test('messages are read aloud: the place that receives them is there from the start', () => {
+    assert.match(html, /id="toasts" role="status"/);
 });
 
 test('the screen is held during the rest and released after it', () => {
-    const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+    const app = read('app.js');
     assert.match(app, /wakeLock\?\.request\('screen'\)/);
     assert.equal(app.match(/^    releaseScreen\(\);/gm).length, 4); // cancel and finish, both timers
 });
 
+test('the end of a rest does not erase the one just started', () => {
+    const app = read('app.js');
+    assert.match(app, /setTimeout\(\(\) => \{\s*if \(isRunning\) return;/);
+    assert.match(app, /setTimeout\(\(\) => \{\s*if \(freeTimerRunning\) return;/);
+});
+
 test('the back button closes the open window', () => {
-    const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+    const app = read('app.js');
     assert.match(app, /history\.pushState\(\{ sheet: true \}/);
     assert.match(app, /addEventListener\('popstate'/);
 });
 
 test('Android back goes back in the app before leaving it', () => {
-    const java = fs.readFileSync(path.join(__dirname, '..', 'android/app/src/main/java/com/teambull/muscletimer/MainActivity.java'), 'utf8');
+    const java = read('android/app/src/main/java/com/teambull/muscletimer/MainActivity.java');
     assert.match(java, /OnBackPressedCallback/);
     assert.match(java, /canGoBack\(\)/);
 });
 
 test('motion: a personal record is celebrated', () => {
-    const css = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
-    const session = fs.readFileSync(path.join(__dirname, '..', 'session.js'), 'utf8');
-    assert.match(session, /showToast\(prMsg, 'record'\)/);
-    assert.match(css, /\.toast-record\.show\s*\{[^}]*animation:\s*pop/);
+    assert.match(read('session.js'), /showToast\(prMsg, 'record'\)/);
+    assert.match(rules('.toast-record.show .icon'), /animation:\s*cheer/);
 });
 
-test('a removed set or exercise can be brought back', () => {
-    const session = fs.readFileSync(path.join(__dirname, '..', 'session.js'), 'utf8');
-    assert.equal(session.match(/offerUndo\('/g).length, 2);
-});
-
-test('the exercise list does not touch the buttons under it', () => {
-    const css = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
-    assert.match(css, /^\.exercise-list\s*\{[^}]*margin-bottom:\s*12px/m);
+test('a removed set, a removed exercise or a replaced session can be brought back', () => {
+    assert.equal(read('session.js').match(/offerUndo\('/g).length, 3);
 });
 
 test('motion: only a newly added exercise card animates', () => {
-    const css = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
-    assert.doesNotMatch(css.match(/^\.exercise-card\s*\{[^}]*\}/m)[0], /animation/);
-    assert.match(css, /\.exercise-card\.enter\s*\{[^}]*animation:\s*fadeIn/);
+    assert.doesNotMatch(rules('.exercise-card'), /animation/);
+    assert.match(rules('.exercise-card.enter'), /animation:\s*enter/);
 });
 
 test('a short message fits on one line', () => {
-    const css = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
-    assert.match(css.match(/^\.toast\s*\{[^}]*\}/m)[0], /width:\s*max-content/);
+    assert.match(rules('.toast'), /width:\s*max-content/);
 });
 
 test('the set fields open a number pad', () => {
-    const session = fs.readFileSync(path.join(__dirname, '..', 'session.js'), 'utf8');
-    assert.match(session, /wInput\.inputMode = 'decimal'/);
-    assert.match(session, /rInput\.inputMode = 'numeric'/);
-});
-
-test('motion: the start button signals that it is ready', () => {
-    const css = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
-    assert.match(css, /\.start-btn:not\(:disabled\)\s*\{[^}]*animation:\s*pop/);
-});
-
-test('on a wide screen the settings button stays beside the app column', () => {
-    const css = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
-    assert.match(css, /right:\s*max\(16px, calc\(50% - 199px\)\)/);
+    assert.match(read('session.js'), /wInput\.inputMode = 'decimal'/);
+    assert.match(read('session.js'), /rInput\.inputMode = 'numeric'/);
 });
 
 test('keyboard users see which button has the focus', () => {
-    const css = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
-    assert.match(css, /button:focus-visible[^{]*\{[^}]*outline:\s*2px solid var\(--accent\)/);
+    assert.match(rules('button:focus-visible'), /outline:\s*2px solid var\(--accent\)/);
 });
 
-test('motion timing: quick feedback, windows in 300 ms, nothing over half a second', () => {
-    const css = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
-    assert.doesNotMatch(css, /transition:\s*all \.(2|25|3)s/);
-    assert.equal(css.match(/transition:\s*transform \.3s cubic-bezier\(\.2, 0, 0, 1\)/g).length, 2);
-    assert.doesNotMatch(css, /animation:\s*bounceIn \.[6-9]s/);
+test('a closed window is out of reach of the keyboard', () => {
+    assert.match(rules('.modal-overlay'), /visibility:\s*hidden/);
+    assert.match(rules('.modal-overlay.open'), /visibility:\s*visible/);
+});
+
+test('motion timing: quick feedback, windows under half a second, nothing that turns forever', () => {
+    assert.doesNotMatch(css, /transition:\s*all/);
+    for (const [, time] of rules('button').matchAll(/\s(\.\d+)s/g)) assert.ok(Number(time) <= 0.16, `button ${time}s`);
+    for (const [, time] of (rules('.modal-sheet') + rules('.modal-overlay.open .modal-sheet')).matchAll(/\s(\.\d+)s/g)) assert.ok(Number(time) <= 0.5, `window ${time}s`);
+    assert.deepEqual([...css.matchAll(/([^\n{}]+)\{[^{}]*infinite/g)].map(m => m[1].trim()), ['.timer-container.last .timer-display']); // the last three seconds
 });

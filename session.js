@@ -5,9 +5,9 @@ var SessionManager = (function () {
     var CURRENT_KEY = 'muscle-timer-current'; // in-progress session, survives the app being killed
     var sessionExercises = [];
     var sessionStart = null;
-    var lastWeightUsed = {}; // Tracks last weight per exercise index for pre-filling
     var shownCards = new WeakSet(); // the list is redrawn on every change: a card only enters once
     var lastSet = null;      // last set logged, gets the RPE of the rest that follows
+    var number = function (n) { return Number(n).toLocaleString('fr-FR'); };
 
     function init() {
         var current = Store.get(CURRENT_KEY);
@@ -24,10 +24,7 @@ var SessionManager = (function () {
         document.getElementById('end-session-btn').addEventListener('click', endSession);
         document.getElementById('close-recap-modal').addEventListener('click', function () {
             closeRecapModal();
-            // Switch to progress tab
-            document.querySelectorAll('.nav-tab').forEach(function (t) { t.classList.toggle('active', t.dataset.tab === 'progress'); });
-            document.querySelectorAll('.tab-content').forEach(function (tc) { tc.classList.toggle('active', tc.id === 'tab-progress'); });
-            if (typeof ProgressManager !== 'undefined') ProgressManager.onTabActivated();
+            document.querySelector('.nav-tab[data-tab="progress"]').click();
         });
         document.getElementById('recap-modal').addEventListener('click', function (e) { if (e.target === this) closeRecapModal(); });
         document.getElementById('new-session-btn').addEventListener('click', function () { closeRecapModal(); resetSession(); });
@@ -42,6 +39,18 @@ var SessionManager = (function () {
         document.getElementById('save-preset-modal').addEventListener('click', function (e) { if (e.target === this) closeSavePresetModal(); });
         document.getElementById('confirm-save-preset').addEventListener('click', confirmSavePreset);
         document.getElementById('preset-name-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') confirmSavePreset(); });
+        var figures = document.getElementById('empty-figures');
+        figures.innerHTML = Icons.figures([]);
+        // touching a muscle opens the exercises that work it
+        figures.addEventListener('click', function (e) {
+            var zone = Icons.zoneAt(e);
+            if (!zone) return;
+            figures.innerHTML = Icons.figures([zone]);
+            document.querySelector('.muscle-chip[data-muscle="' + zone + '"]').click();
+            openExerciseModal();
+        });
+        // an entrance plays once, not each time the tab is shown again
+        document.getElementById('exercise-list').addEventListener('animationend', function (e) { e.target.classList.remove('enter', 'new'); });
         if (sessionExercises.length) renderSession();
     }
 
@@ -52,11 +61,12 @@ var SessionManager = (function () {
         chips.forEach(function (m) {
             var btn = document.createElement('button');
             btn.className = 'muscle-chip' + (m === 'Tous' ? ' active' : '');
-            btn.textContent = (ExercisesDB.muscleEmojis[m] || '🔍') + ' ' + m;
+            btn.innerHTML = (m === 'Tous' ? '' : Icons.muscle([m])) + m;
             btn.dataset.muscle = m;
             btn.addEventListener('click', function () {
                 container.querySelectorAll('.muscle-chip').forEach(function (c) { c.classList.remove('active'); });
                 btn.classList.add('active');
+                btn.scrollIntoView({ inline: 'center', block: 'nearest' });
                 filterExercises();
             });
             container.appendChild(btn);
@@ -77,7 +87,8 @@ var SessionManager = (function () {
         results.forEach(function (ex) {
             var item = document.createElement('button');
             item.className = 'exercise-result-item';
-            item.innerHTML = '<span class="eri-emoji">' + ex.emoji + '</span><div class="eri-info"><span class="eri-name">' + ex.name + '</span><span class="eri-muscle">' + ex.muscle + '</span></div><span class="eri-add">+</span>';
+            var zones = ExercisesDB.zones(ex);
+            item.innerHTML = Icons.muscle(zones) + '<span class="eri-info"><span class="eri-name">' + ex.name + '</span><span class="eri-muscle">' + zones.join(' · ') + '</span></span><span class="eri-add">' + Icons.icon('plus') + '</span>';
             item.addEventListener('click', function () { addExercise(ex.id); closeExerciseModal(); });
             container.appendChild(item);
         });
@@ -94,7 +105,9 @@ var SessionManager = (function () {
         var ex = ExercisesDB.getById(exId);
         if (!ex) return;
         document.getElementById('detail-name').textContent = ex.name;
-        document.getElementById('detail-muscle').textContent = ex.emoji + ' ' + ex.muscle;
+        var zones = ExercisesDB.zones(ex);
+        document.getElementById('detail-figures').innerHTML = Icons.figures(zones);
+        document.getElementById('detail-muscle').textContent = zones.join(' · ');
         document.getElementById('detail-execution').textContent = ex.execution;
         document.getElementById('detail-tips').textContent = ex.tips;
         document.getElementById('exercise-detail-modal').classList.add('open');
@@ -172,14 +185,13 @@ var SessionManager = (function () {
 
         lastSet = { id: Store.uuid(), weight: weight, reps: reps, isPR: isNewWeightPR || isNewVolumePR };
         ex.sets.push(lastSet);
-        lastWeightUsed[exIndex] = weight;
 
         if ((isNewWeightPR || isNewVolumePR) && typeof window.showToast === 'function') {
-            var prMsg = isNewWeightPR ? '🏆 Nouveau record de poids !' : '🏆 Nouveau record de volume !';
+            var prMsg = isNewWeightPR ? 'Nouveau record de charge !' : 'Nouveau record de volume !';
             window.showToast(prMsg, 'record');
             navigator.vibrate?.([80, 60, 80]);
         }
-        renderSession();
+        renderSession(lastSet);
     }
 
     function removeSet(exIndex, setIndex) {
@@ -194,7 +206,8 @@ var SessionManager = (function () {
         else Store.set(CURRENT_KEY, { sessionStart: sessionStart, exercises: sessionExercises });
     }
 
-    function renderSession() {
+    // fresh: the set just logged, which lights up
+    function renderSession(fresh) {
         persistCurrent();
         var list = document.getElementById('exercise-list');
         var empty = document.getElementById('session-empty');
@@ -230,19 +243,17 @@ var SessionManager = (function () {
 
             var info = document.createElement('div');
             info.className = 'exo-card-info';
-            var emojiSpan = document.createElement('span');
-            emojiSpan.className = 'exo-card-emoji';
-            emojiSpan.textContent = entry.emoji;
+            var zones = ExercisesDB.zones(entry);
+            info.innerHTML = Icons.muscle(zones);
             var nameDiv = document.createElement('div');
             var nameSpan = document.createElement('span');
             nameSpan.className = 'exo-card-name';
             nameSpan.textContent = entry.name;
             var muscleSpan = document.createElement('span');
             muscleSpan.className = 'exo-card-muscle';
-            muscleSpan.textContent = entry.muscle;
+            muscleSpan.textContent = zones.join(' · ');
             nameDiv.appendChild(nameSpan);
             nameDiv.appendChild(muscleSpan);
-            info.appendChild(emojiSpan);
             info.appendChild(nameDiv);
 
             var actions = document.createElement('div');
@@ -250,11 +261,13 @@ var SessionManager = (function () {
             var infoBtn = document.createElement('button');
             infoBtn.className = 'exo-info-btn';
             infoBtn.dataset.id = entry.id;
-            infoBtn.textContent = 'ℹ️';
+            infoBtn.innerHTML = Icons.icon('info');
+            infoBtn.setAttribute('aria-label', 'Exécution : ' + entry.name);
             var removeBtn = document.createElement('button');
             removeBtn.className = 'exo-remove-btn';
             removeBtn.dataset.idx = exIdx;
-            removeBtn.textContent = '✕';
+            removeBtn.innerHTML = Icons.icon('x');
+            removeBtn.setAttribute('aria-label', 'Retirer : ' + entry.name);
             actions.appendChild(infoBtn);
             actions.appendChild(removeBtn);
 
@@ -272,31 +285,27 @@ var SessionManager = (function () {
                 totalVolume += vol;
 
                 var row = document.createElement('div');
-                row.className = 'set-row';
+                row.className = s === fresh ? 'set-row new' : 'set-row';
 
                 var numSpan = document.createElement('span');
                 numSpan.className = 'set-number';
-                numSpan.textContent = 'Série ' + (sIdx + 1);
+                numSpan.textContent = sIdx + 1;
 
                 var detailSpan = document.createElement('span');
                 detailSpan.className = 'set-detail';
-                detailSpan.textContent = s.weight + ' kg × ' + s.reps + ' reps';
-                if (s.isPR) {
-                    var badge = document.createElement('span');
-                    badge.className = 'pr-badge';
-                    badge.textContent = '🏆 PR';
-                    detailSpan.appendChild(badge);
-                }
+                detailSpan.textContent = number(s.weight) + ' kg × ' + s.reps;
+                if (s.isPR) detailSpan.appendChild(recordBadge());
 
                 var volSpan = document.createElement('span');
                 volSpan.className = 'set-volume';
-                volSpan.textContent = vol + ' kg';
+                volSpan.textContent = number(vol) + ' kg';
 
                 var delBtn = document.createElement('button');
                 delBtn.className = 'set-remove';
                 delBtn.dataset.ex = exIdx;
                 delBtn.dataset.set = sIdx;
-                delBtn.textContent = '✕';
+                delBtn.innerHTML = Icons.icon('x');
+                delBtn.setAttribute('aria-label', 'Retirer la série ' + (sIdx + 1));
 
                 row.appendChild(numSpan);
                 row.appendChild(detailSpan);
@@ -314,7 +323,8 @@ var SessionManager = (function () {
             wInput.placeholder = 'kg'; wInput.min = '0'; wInput.step = '0.5';
             wInput.dataset.field = 'weight-' + exIdx;
             wInput.inputMode = 'decimal'; wInput.enterKeyHint = 'done';
-            if (lastWeightUsed[exIdx] !== undefined) wInput.value = lastWeightUsed[exIdx];
+            wInput.setAttribute('aria-label', 'Charge en kg : ' + entry.name);
+            if (entry.sets.length) wInput.value = entry.sets[entry.sets.length - 1].weight;
             var sep = document.createElement('span');
             sep.className = 'set-separator'; sep.textContent = '×';
             var rInput = document.createElement('input');
@@ -322,9 +332,11 @@ var SessionManager = (function () {
             rInput.placeholder = 'reps'; rInput.min = '1';
             rInput.dataset.field = 'reps-' + exIdx;
             rInput.inputMode = 'numeric'; rInput.enterKeyHint = 'done';
+            rInput.setAttribute('aria-label', 'Répétitions : ' + entry.name);
             var addBtn = document.createElement('button');
             addBtn.className = 'add-set-btn'; addBtn.dataset.ex = exIdx;
-            addBtn.textContent = '✓';
+            addBtn.innerHTML = Icons.icon('check');
+            addBtn.setAttribute('aria-label', 'Enregistrer la série');
             form.appendChild(wInput); form.appendChild(sep);
             form.appendChild(rInput); form.appendChild(addBtn);
             card.appendChild(form);
@@ -367,7 +379,14 @@ var SessionManager = (function () {
 
         document.getElementById('stat-exercises').textContent = sessionExercises.length;
         document.getElementById('stat-sets').textContent = totalSets;
-        document.getElementById('stat-volume').textContent = totalVolume + ' kg';
+        document.getElementById('stat-volume').textContent = number(totalVolume) + ' kg';
+    }
+
+    function recordBadge() {
+        var badge = document.createElement('span');
+        badge.className = 'pr-badge';
+        badge.innerHTML = Icons.icon('trophy') + 'Record';
+        return badge;
     }
 
     function endSession() {
@@ -396,8 +415,8 @@ var SessionManager = (function () {
         // Show recap stats
         document.getElementById('recap-exercises').textContent = sessionExercises.length;
         document.getElementById('recap-sets').textContent = totalSets;
-        document.getElementById('recap-volume').textContent = totalVolume + ' kg';
-        document.getElementById('recap-duration').textContent = duration + 'min';
+        document.getElementById('recap-volume').textContent = number(totalVolume) + ' kg';
+        document.getElementById('recap-duration').textContent = duration + ' min';
 
         // Recap details — safe DOM construction (no innerHTML with user data)
         var details = document.getElementById('recap-details');
@@ -409,8 +428,10 @@ var SessionManager = (function () {
 
             var hdr = document.createElement('div');
             hdr.className = 'recap-exo-header';
+            hdr.innerHTML = Icons.muscle(ExercisesDB.zones(ex));
             var nameSpan = document.createElement('span');
-            nameSpan.textContent = ex.emoji + ' ' + ex.name;
+            nameSpan.className = 'recap-exo-name';
+            nameSpan.textContent = ex.name;
             var volSpan = document.createElement('span');
             volSpan.className = 'recap-exo-volume';
 
@@ -420,16 +441,11 @@ var SessionManager = (function () {
                 exVol += s.weight * s.reps;
                 var tag = document.createElement('span');
                 tag.className = 'recap-set';
-                tag.textContent = s.weight + 'kg × ' + s.reps;
-                if (s.isPR) {
-                    var badge = document.createElement('span');
-                    badge.className = 'pr-badge';
-                    badge.textContent = '🏆 PR';
-                    tag.appendChild(badge);
-                }
+                tag.textContent = number(s.weight) + ' kg × ' + s.reps;
+                if (s.isPR) tag.appendChild(recordBadge());
                 setsDiv.appendChild(tag);
             });
-            volSpan.textContent = exVol + ' kg';
+            volSpan.textContent = number(exVol) + ' kg';
             hdr.appendChild(nameSpan);
             hdr.appendChild(volSpan);
             card.appendChild(hdr);
@@ -454,7 +470,6 @@ var SessionManager = (function () {
     function resetSession() {
         sessionExercises = [];
         sessionStart = null;
-        lastWeightUsed = {};
         lastSet = null;
         var notesEl = document.getElementById('session-notes');
         if (notesEl) notesEl.value = '';
@@ -510,13 +525,14 @@ var SessionManager = (function () {
         if (presets.length > 20) presets = presets.slice(0, 20);
         savePresets(presets);
         closeSavePresetModal();
-        if (typeof window.showToast === 'function') window.showToast('Preset "' + name + '" sauvegardé !', 'success');
+        if (typeof window.showToast === 'function') window.showToast('Preset « ' + name + ' » sauvegardé', 'success');
     }
     function loadPreset(presetId) {
         var presets = getPresets();
         var preset = null;
         for (var i = 0; i < presets.length; i++) { if (presets[i].id === presetId) { preset = presets[i]; break; } }
         if (!preset) return;
+        var before = sessionExercises, startBefore = sessionStart;
         sessionExercises = [];
         sessionStart = Date.now();
         for (var j = 0; j < preset.exercises.length; j++) {
@@ -525,6 +541,9 @@ var SessionManager = (function () {
         }
         renderSession();
         closePresetsModal();
+        if (before.some(function (e) { return e.sets.length; })) {
+            offerUndo('Séance en cours remplacée', sessionExercises, function () { sessionExercises = before; sessionStart = startBefore; });
+        }
     }
     function deletePreset(presetId) {
         var presets = getPresets();
@@ -550,20 +569,18 @@ var SessionManager = (function () {
         for (var i = 0; i < presets.length; i++) {
             var p = presets[i];
             var names = p.exercises.map(function (e) { return escapeHtml(e.name); }).join(', ');
-            html += '<div class="preset-card" data-preset-id="' + escapeHtml(p.id) + '">';
-            html += '<span class="preset-card-emoji">\u2b50</span>';
-            html += '<div class="preset-card-info">';
+            html += '<div class="preset-card"><button class="preset-card-open" data-preset-id="' + escapeHtml(p.id) + '">';
             html += '<span class="preset-card-name">' + escapeHtml(p.name) + '</span>';
-            html += '<span class="preset-card-detail">' + p.exercises.length + ' exos \u2022 ' + names + '</span>';
-            html += '</div>';
-            html += '<button class="preset-card-delete" data-delete-id="' + escapeHtml(p.id) + '" title="Supprimer">\ud83d\uddd1\ufe0f</button>';
+            html += '<span class="preset-card-detail">' + p.exercises.length + (p.exercises.length > 1 ? ' exercices · ' : ' exercice · ') + names + '</span>';
+            html += '</button>';
+            html += '<button class="preset-card-delete" data-delete-id="' + escapeHtml(p.id) + '" aria-label="Supprimer le preset ' + escapeHtml(p.name) + '">' + Icons.icon('trash') + '</button>';
             html += '</div>';
         }
         list.innerHTML = html;
         list.onclick = function (e) {
             var delBtn = e.target.closest('.preset-card-delete');
             if (delBtn) { e.stopPropagation(); deletePreset(delBtn.dataset.deleteId); return; }
-            var card = e.target.closest('.preset-card');
+            var card = e.target.closest('.preset-card-open');
             if (card) loadPreset(card.dataset.presetId);
         };
     }
