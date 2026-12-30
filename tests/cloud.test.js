@@ -120,9 +120,10 @@ test('signing out only concerns this phone, and works without network', async ()
 });
 
 test('reading a person: unreadable rows are skipped, null once sharing has stopped', async () => {
-  const A = '2026-01-01T10:00:00.000Z', B = '2026-01-02T10:00:00.000Z';
+  const A = '2026-01-01T10:00:00.000Z', B = '2026-01-02T10:00:00.000Z', C = '2026-01-03T10:00:00.000Z';
   const rows = [
     { kind: 'session', key: A, data: session(A) }, { kind: 'session', key: 'x', data: { exercises: 'x' } }, { kind: 'session', key: B, data: session(B) },
+    { kind: 'session', key: C, data: session(C, { exercises: [{ id: 'x', name: 'x', sets: { length: '<img src=x>' } }] }) }, // its "length" would be written in the page
     { kind: 'weight', key: '2026-01-01', data: { kg: 82.4 } }, { kind: 'weight', key: '2026-01-02', data: { kg: '<b>' } }];
   let links = [{ athlete_id: ALEX }];
   const { Cloud, Store } = await device(({ path }) => [200, path.endsWith('/links') ? links : rows]);
