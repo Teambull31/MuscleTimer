@@ -159,3 +159,8 @@ test('the set fields open a number pad', () => {
     assert.match(session, /wInput\.inputMode = 'decimal'/);
     assert.match(session, /rInput\.inputMode = 'numeric'/);
 });
+
+test('motion: the start button signals that it is ready', () => {
+    const css = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
+    assert.match(css, /\.start-btn:not\(:disabled\)\s*\{[^}]*animation:\s*pop/);
+});

@@ -2427,6 +2427,11 @@ button:not(:disabled):active {
     cursor: pointer
 }
 
+/* "Démarrer" bounces once when a level makes it usable */
+.start-btn:not(:disabled) {
+    animation: pop .35s cubic-bezier(.34, 1.56, .64, 1)
+}
+
 /* The end-of-rest pulse stops too: the colour, the sound and the vibration still say it */
 @media (prefers-reduced-motion: reduce) {
 
