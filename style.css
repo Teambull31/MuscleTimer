@@ -169,7 +169,7 @@ body.has-bg-image .bg-overlay {
     font-size: .65rem;
     font-weight: 600;
     cursor: pointer;
-    transition: all .25s;
+    transition: all .15s;
     letter-spacing: .5px
 }
 
@@ -221,7 +221,7 @@ body.has-bg-image .bg-overlay {
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: all .3s
+    transition: all .15s
 }
 
 .gear-btn:hover,
@@ -340,7 +340,7 @@ body.has-bg-image .bg-overlay {
     font-size: 1.1rem;
     font-weight: 700;
     cursor: pointer;
-    transition: all .25s;
+    transition: all .15s;
     position: relative;
     overflow: hidden
 }
@@ -386,7 +386,7 @@ body.has-bg-image .bg-overlay {
     color: var(--text-primary);
     font-family: 'Inter', sans-serif;
     cursor: pointer;
-    transition: all .25s
+    transition: all .15s
 }
 
 .feeling-emoji {
@@ -502,7 +502,7 @@ body.has-bg-image .bg-overlay {
     gap: 16px;
     opacity: 0;
     pointer-events: none;
-    transition: all .3s;
+    transition: all .15s;
     transform: translateY(-5px)
 }
 
@@ -523,7 +523,7 @@ body.has-bg-image .bg-overlay {
     font-size: .72rem;
     font-weight: 600;
     cursor: pointer;
-    transition: all .2s
+    transition: all .15s
 }
 
 .adj-btn:hover,
@@ -555,7 +555,7 @@ body.has-bg-image .bg-overlay {
     letter-spacing: 3px;
     cursor: pointer;
     overflow: hidden;
-    transition: all .3s;
+    transition: all .15s;
     box-shadow: 0 4px 24px var(--accent-glow)
 }
 
@@ -722,7 +722,7 @@ body.has-bg-image .bg-overlay {
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: all .2s
+    transition: all .15s
 }
 
 .exo-info-btn:hover {
@@ -779,7 +779,7 @@ body.has-bg-image .bg-overlay {
     font-size: .7rem;
     cursor: pointer;
     border-radius: 6px;
-    transition: all .2s
+    transition: all .15s
 }
 
 .set-remove:hover {
@@ -833,7 +833,7 @@ body.has-bg-image .bg-overlay {
     font-size: 1.1rem;
     font-weight: 700;
     cursor: pointer;
-    transition: all .2s;
+    transition: all .15s;
     box-shadow: 0 2px 12px var(--accent-glow);
     flex-shrink: 0
 }
@@ -884,7 +884,7 @@ body.has-bg-image .bg-overlay {
     font-size: .85rem;
     font-weight: 600;
     cursor: pointer;
-    transition: all .25s
+    transition: all .15s
 }
 
 .add-exercise-btn:hover {
@@ -911,7 +911,7 @@ body.has-bg-image .bg-overlay {
     font-weight: 700;
     letter-spacing: 1px;
     cursor: pointer;
-    transition: all .3s;
+    transition: all .15s;
     box-shadow: 0 4px 20px rgba(46, 213, 115, .3)
 }
 
@@ -952,7 +952,7 @@ body.has-bg-image .bg-overlay {
     border-radius: 24px 24px 0 0;
     padding: 12px 20px 30px;
     transform: translateY(100%);
-    transition: transform .4s cubic-bezier(.4, 0, .2, 1);
+    transition: transform .3s cubic-bezier(.2, 0, 0, 1);
     overflow-y: auto;
     -webkit-overflow-scrolling: touch
 }
@@ -993,7 +993,7 @@ body.has-bg-image .bg-overlay {
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: all .2s;
+    transition: all .15s;
     flex-shrink: 0
 }
 
@@ -1053,7 +1053,7 @@ body.has-bg-image .bg-overlay {
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
-    transition: all .2s;
+    transition: all .15s;
     flex-shrink: 0
 }
 
@@ -1083,7 +1083,7 @@ body.has-bg-image .bg-overlay {
     font-family: 'Inter', sans-serif;
     text-align: left;
     cursor: pointer;
-    transition: all .2s;
+    transition: all .15s;
     width: 100%
 }
 
@@ -1184,7 +1184,7 @@ body.has-bg-image .bg-overlay {
     font-size: 3rem;
     display: block;
     margin-bottom: 8px;
-    animation: bounceIn .8s
+    animation: bounceIn .5s
 }
 
 @keyframes bounceIn {
@@ -1302,7 +1302,7 @@ body.has-bg-image .bg-overlay {
     font-size: .85rem;
     font-weight: 700;
     cursor: pointer;
-    transition: all .2s
+    transition: all .15s
 }
 
 .recap-close-btn {
@@ -1474,7 +1474,7 @@ body.has-bg-image .bg-overlay {
     font-size: .8rem;
     font-weight: 600;
     cursor: pointer;
-    transition: all .2s
+    transition: all .15s
 }
 
 .clear-history-btn:hover {
@@ -1511,7 +1511,7 @@ body.has-bg-image .bg-overlay {
     border-radius: 24px 24px 0 0;
     padding: 24px 24px 40px;
     transform: translateY(100%);
-    transition: transform .4s cubic-bezier(.4, 0, .2, 1)
+    transition: transform .3s cubic-bezier(.2, 0, 0, 1)
 }
 
 .settings-panel.open .settings-content {
@@ -1556,7 +1556,7 @@ body.has-bg-image .bg-overlay {
     cursor: pointer;
     padding: 3px;
     background: none;
-    transition: all .25s;
+    transition: all .15s;
     overflow: hidden
 }
 
@@ -1593,7 +1593,7 @@ body.has-bg-image .bg-overlay {
     font-size: .8rem;
     font-weight: 500;
     cursor: pointer;
-    transition: all .2s
+    transition: all .15s
 }
 
 .upload-btn:hover {
@@ -1611,7 +1611,7 @@ body.has-bg-image .bg-overlay {
     font-size: .8rem;
     font-weight: 500;
     cursor: pointer;
-    transition: all .2s;
+    transition: all .15s;
     display: none
 }
 
@@ -1639,7 +1639,7 @@ body.has-bg-image .bg-overlay {
     font-size: .78rem;
     font-weight: 600;
     cursor: pointer;
-    transition: all .25s
+    transition: all .15s
 }
 
 .pos-btn:hover {
@@ -1688,7 +1688,7 @@ body.has-bg-image .bg-overlay {
     font-size: .78rem;
     font-weight: 600;
     cursor: pointer;
-    transition: all .25s
+    transition: all .15s
 }
 
 .preset-load-btn:hover {
@@ -1742,7 +1742,7 @@ body.has-bg-image .bg-overlay {
     border-radius: 14px;
     background: var(--bg-card);
     cursor: pointer;
-    transition: all .25s;
+    transition: all .15s;
     animation: fadeIn .3s
 }
 
@@ -1789,7 +1789,7 @@ body.has-bg-image .bg-overlay {
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: all .2s;
+    transition: all .15s;
     flex-shrink: 0
 }
 
@@ -1814,7 +1814,7 @@ body.has-bg-image .bg-overlay {
     font-size: .9rem;
     font-weight: 700;
     cursor: pointer;
-    transition: all .2s;
+    transition: all .15s;
     box-shadow: 0 4px 16px var(--accent-glow)
 }
 
@@ -1986,7 +1986,7 @@ body.has-bg-image .bg-overlay {
     font-weight: 700;
     letter-spacing: 2px;
     cursor: pointer;
-    transition: all .25s;
+    transition: all .15s;
     box-shadow: 0 3px 14px rgba(255, 107, 107, .3)
 }
 

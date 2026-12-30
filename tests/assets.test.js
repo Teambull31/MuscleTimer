@@ -174,3 +174,10 @@ test('keyboard users see which button has the focus', () => {
     const css = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
     assert.match(css, /button:focus-visible[^{]*\{[^}]*outline:\s*2px solid var\(--accent\)/);
 });
+
+test('motion timing: quick feedback, windows in 300 ms, nothing over half a second', () => {
+    const css = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
+    assert.doesNotMatch(css, /transition:\s*all \.(2|25|3)s/);
+    assert.equal(css.match(/transition:\s*transform \.3s cubic-bezier\(\.2, 0, 0, 1\)/g).length, 2);
+    assert.doesNotMatch(css, /animation:\s*bounceIn \.[6-9]s/);
+});
