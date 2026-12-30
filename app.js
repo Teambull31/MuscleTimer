@@ -529,9 +529,10 @@
   async function exportData() {
     try {
       const data = {
-        version: '3.1',
+        version: '3.2',
         exportedAt: new Date().toISOString(),
         sessions: Store.getSessions(),
+        weights:  Store.getWeights(),
         presets:  Store.get(STORAGE_KEY_PRESETS) || [],
         prefs:    Store.get(PREFS_KEY)           || {}
       };
@@ -560,26 +561,29 @@
     }
   }
 
+  // "12 séances ajoutées, 30 déjà présentes", then only what is not zero
+  function importMessage(docs, presets) {
+    const s = n => n > 1 ? 's' : '';
+    return `${docs.added} séance${s(docs.added)} ajoutée${s(docs.added)}, ${docs.present} déjà présente${s(docs.present)}`
+      + (docs.unreadable ? `, ${docs.unreadable} illisible${s(docs.unreadable)}` : '')
+      + (docs.weights ? `, ${docs.weights} pesée${s(docs.weights)} ajoutée${s(docs.weights)}` : '')
+      + (presets ? `, ${presets} preset${s(presets)} ajouté${s(presets)}` : '');
+  }
+
   function importData(file) {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = function (ev) {
       try {
         const data = JSON.parse(ev.target.result);
-        let imported = 0;
-        if (Array.isArray(data.sessions)) {
-          Store.replaceSessions(data.sessions); // adds missing ids (v3.0 files)
-          imported += data.sessions.length;
-        }
-        if (Array.isArray(data.presets)) {
-          Store.set(STORAGE_KEY_PRESETS, data.presets);
-        }
+        const docs = Store.importDocs(data.sessions, data.weights);
+        const presets = SessionManager.importPresets(data.presets);
         if (data.prefs && typeof data.prefs === 'object') {
           Store.set(PREFS_KEY, data.prefs);
         }
-        showToast('Import réussi ! (' + imported + ' séances)\nRechargement...', 'success');
+        showToast(importMessage(docs, presets), 'success');
         // reload only once every write is on disk
-        Store.flush().then(() => setTimeout(() => location.reload(), 1800));
+        Store.flush().then(() => setTimeout(() => location.reload(), 3000));
       } catch (err) {
         showToast('Fichier invalide ou corrompu', 'error');
       }

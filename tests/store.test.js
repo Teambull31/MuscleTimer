@@ -117,3 +117,24 @@ test('presets: an import adds the missing ones, up to 20', async () => {
   assert.deepEqual([now.length, now[0].name], [20, 'mine']);
   assert.equal(SessionManager.importPresets(undefined), 0);
 });
+
+test('web: an unreadable session is hidden, stays on the phone and blocks nothing', async () => {
+  const storage = memoryStorage();
+  storage.setItem('muscle-timer-sessions', JSON.stringify([session(A), { date: 'n/a', notes: 'damaged' }, null]));
+  const { Store } = load(['store.js'], { storage });
+  await Store.ready();
+  assert.equal(Store.getSessions().length, 1);
+  await Store.addSession(session(B));
+  assert.deepEqual(JSON.parse(storage.getItem('muscle-timer-sessions')).map(s => s.date).sort(), [A, B, 'n/a']);
+});
+
+test('android: an unreadable session is hidden, stays on the phone and blocks nothing', async () => {
+  const plugin = sqlitePlugin(), window = android(plugin);
+  const open = async () => { const { Store } = load(['store.js'], { window }); await Store.ready(); return Store; };
+  await (await open()).addSession(session(A));
+  await plugin.run({ statement: "INSERT INTO sessions (id, date, json) VALUES ('x', 'n/a', '{damaged')", values: [] });
+  const store = await open();
+  assert.equal(store.getSessions().length, 1);
+  await store.addSession(session(B));
+  assert.equal((await plugin.query({ statement: 'SELECT id FROM sessions', values: [] })).values.length, 3);
+});

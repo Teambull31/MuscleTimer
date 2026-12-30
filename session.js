@@ -454,6 +454,15 @@ var SessionManager = (function () {
     function savePresets(presets) {
         Store.set(PRESETS_KEY, presets);
     }
+    // Adds the presets we do not have, within the same limit of 20. Returns how many were added.
+    function importPresets(list) {
+        var mine = getPresets();
+        var added = (Array.isArray(list) ? list : []).filter(function (p) {
+            return p && p.id && Array.isArray(p.exercises) && p.exercises.every(Boolean) && !mine.some(function (m) { return m.id === p.id; });
+        }).slice(0, Math.max(0, 20 - mine.length));
+        if (added.length) savePresets(mine.concat(added));
+        return added.length;
+    }
     function openPresetsModal() {
         renderPresetsList();
         document.getElementById('presets-modal').classList.add('open');
@@ -546,5 +555,5 @@ var SessionManager = (function () {
         persistCurrent();
     }
 
-    return { init: init, getSessions: getSessions, clearSessions: clearSessions, tagLastSetRpe: tagLastSetRpe };
+    return { init: init, getSessions: getSessions, clearSessions: clearSessions, tagLastSetRpe: tagLastSetRpe, importPresets: importPresets, escapeHtml: escapeHtml };
 })();
