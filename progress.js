@@ -51,7 +51,12 @@ const ProgressManager = (function () {
     function setPeople(list, reload) {
         people = list;
         reloadPeople = reload;
-        if (viewed && !people.some(p => p.id === viewed.id)) show(null); else renderPeople();
+        if (viewed && !people.some(p => p.id === viewed.id)) sharingEnded(); else renderPeople();
+    }
+
+    function sharingEnded() {
+        window.showToast(`Le partage avec ${viewed.name} est arrêté`, 'info');
+        show(null);
     }
 
     function renderPeople() {
@@ -78,8 +83,7 @@ const ProgressManager = (function () {
             const data = await Cloud.readPerson(person.id);
             if (viewed !== current) return; // someone else was chosen in the meantime
             if (!data) {
-                window.showToast(`${person.name} ne partage plus ses progrès`, 'info');
-                show(null);
+                sharingEnded();
                 reloadPeople();
                 return;
             }

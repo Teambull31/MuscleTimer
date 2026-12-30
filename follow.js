@@ -9,7 +9,7 @@ const Follow = (function () {
 
     const el = id => document.getElementById(id);
     const shareSheet = Store.isNative() ? Capacitor.registerPlugin('Share') : navigator.share ? navigator : null;
-    let following = [], calls = 0;
+    let following = null, calls = 0; // null until the first answer
 
     function init() {
         el('send-code').hidden = !shareSheet;
@@ -30,7 +30,7 @@ const Follow = (function () {
         let people;
         try { people = await Cloud.people(); } catch { return; }
         if (call !== calls) return; // a newer answer is coming
-        if (people.following.length > following.length) el('code-box').hidden = true; // the code has been used
+        if (following && people.following.length > following.length) el('code-box').hidden = true; // the code has been used
         following = people.following;
         list(el('following'), following, stopFollowing);
         list(el('followers'), people.followers, stopSharing);

@@ -38,6 +38,8 @@ Le projet Supabase est partagé avec deux autres applications. Ne toucher qu'au 
 
 L'inscription publique est fermée. Dans Supabase : Authentication, Users, « Add user », avec « Auto Confirm User » coché. Sans cette case, l'appli répond « E-mail ou mot de passe incorrect ». La personne change ensuite son mot de passe dans les réglages de l'appli.
 
+Avant de supprimer un compte, s'en déconnecter sur chacun de ses téléphones : un téléphone rattaché à un compte supprimé refuse tous les autres. S'il est trop tard : exporter, effacer les données du site ou de l'appli, puis importer.
+
 ### Mot de passe oublié
 
 La personne qui détient la clé secrète du projet en définit un autre, depuis le dossier du dépôt. La clé n'est jamais écrite dans un fichier. L'identifiant est celui de la liste des utilisateurs de Supabase.

@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { load, session } = require('./helpers.js');
+const { load, fakePage, session } = require('./helpers.js');
 
 test('text written by someone else is shown as text', () => {
   const { ProgressManager } = load(['session.js', 'progress.js']);
@@ -19,4 +19,20 @@ test('this week: seven days, totals and main muscles', () => {
   assert.deepEqual([...html.matchAll(/wk-value">([^<]*)/g)].map(m => m[1]), ['2', '2', '960kg']);
   assert.match(html, /Pectoraux/);
   assert.equal(weeklyHtml([session(day(8))], now), '');
+});
+
+test('the end of sharing is announced to the person who is looking', async () => {
+  const { page, document } = fakePage(), toasts = [], alex = { id: 'alex', name: 'Alex' };
+  const { ProgressManager } = load(['session.js', 'progress.js'], {
+    document, window: { showToast: text => toasts.push(text) }, WeightCard: { render() { } },
+    Store: { getSessions: () => [], getWeights: () => [] }, Cloud: { readPerson: async () => ({ sessions: [], weights: [] }) }
+  });
+  ProgressManager.init();
+  ProgressManager.setPeople([alex], () => { });
+  page['people-chips'].children[1].onclick();
+  await new Promise(setImmediate);
+  ProgressManager.setPeople([], () => { }); // the list read when the app comes back on screen
+  assert.deepEqual(toasts, ['Le partage avec Alex est arrêté']);
+  ProgressManager.setPeople([], () => { });
+  assert.equal(toasts.length, 1);
 });

@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { load, fakeServer, session } = require('./helpers.js');
+const { load, fakePage, fakeServer, session } = require('./helpers.js');
 
 const A = '2026-01-01T10:00:00.000Z', B = '2026-01-02T10:00:00.000Z';
 const never = () => { throw new Error('should not ask'); };
@@ -82,6 +82,25 @@ test('signing out without having sent everything: cancel, or leave and keep the 
   assert.deepEqual([server.user, one.owner().id, one.dates()], [null, 'me', [A]]);
 });
 
+test('what is saved while signing out is sent, or stays on the phone', async () => {
+  const server = fakeServer(), user = server.user, { push, signOut } = server, one = await phone(server);
+  const leave = () => one.Account.leave({ leave: () => true, keep: never });
+  await one.Account.claim({ name: never, attach: never });
+  one.Store.addSession(session(A));
+  server.push = (...a) => { server.push = push; one.Store.setWeight('2026-01-01', 82.4); return push(...a); }; // during the last sync
+  assert.equal(await leave(), 'done');
+  assert.deepEqual([[...server.rows.keys()], one.Store.listDocs()], [['session ' + A, 'weight 2026-01-01'], []]);
+
+  for (const late of [() => one.Store.setWeight('2026-01-02', 82), () => one.Store.set('muscle-timer-current', { exercises: [{}] })]) {
+    server.user = user;
+    await one.Account.claim({ name: never, attach: never });
+    server.signOut = async () => { await signOut(); late(); }; // during the sign-out itself
+    assert.equal(await leave(), 'kept');
+    assert.equal(one.owner().id, 'me');
+  }
+  assert.deepEqual(one.Store.getWeights().at(-1), { day: '2026-01-02', kg: 82 });
+});
+
 test('signing out waits for the end of the session in progress', async () => {
   const one = await phone(fakeServer());
   one.Store.set('muscle-timer-current', { exercises: [{}] });
@@ -103,8 +122,33 @@ test('the question about what the phone already holds', () => {
 });
 
 test('the old address, shared with other sites: no login, and the way to the new one', () => {
-  const page = {}, element = id => page[id] = page[id] || { hidden: true, addEventListener() { } };
-  load(['account.js'], { location: { hostname: 'someone.github.io' }, document: { getElementById: element } }).Account.init();
+  const { page, document } = fakePage();
+  load(['account.js'], { location: { hostname: 'someone.github.io' }, document }).Account.init();
   assert.equal(page.moved.hidden, false);
   assert.equal(page.account, undefined);
+});
+
+// The settings section on a fake page, where every sync ends with the same status
+async function screen(state) {
+  const seen = { lists: 0, reloads: 0, heard: {} };
+  load(['account.js'], {
+    document: fakePage().document, location: { hostname: 'localhost', reload() { seen.reloads++; } },
+    window: { addEventListener(type, f) { seen.heard[type] = f; } }, Follow: { refresh() { seen.lists++; } },
+    Store: { get: () => ({ id: 'me' }), onEdit() { } }, Cloud: { hasLogin: () => true },
+    Sync: { OWNER_KEY: 'muscle-timer-owner', onStatus() { }, request: async () => ({ state }) }
+  }).Account.init();
+  await new Promise(setImmediate);
+  return seen;
+}
+
+test('who follows whom is read again each time the server answers, even if it refused a document', async () => {
+  for (const [state, lists] of [['ok', 1], ['pending', 1], ['offline', 0], ['reconnect', 0], ['off', 0]]) assert.equal((await screen(state)).lists, lists, state);
+});
+
+test('a login or a sign-out in another tab reloads this one', async () => {
+  const seen = await screen('ok');
+  seen.heard.storage({ key: 'muscle-timer-sessions' });
+  assert.equal(seen.reloads, 0);
+  seen.heard.storage({ key: 'muscle-timer-owner' });
+  assert.equal(seen.reloads, 1);
 });

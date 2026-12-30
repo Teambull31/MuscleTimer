@@ -39,10 +39,16 @@ const Account = (function () {
     async function leave(ask) {
         if (Store.get(CURRENT_KEY)) return 'session';
         if (!await ask.leave()) return 'cancelled';
-        const sent = (await Sync.request()).state === 'ok';
+        // the app stays usable while we wait: empty the phone only if it still holds exactly what was sent
+        const held = () => JSON.stringify(Store.listDocs());
+        let sent, before;
+        do {
+            before = held();
+            sent = (await Sync.request()).state === 'ok';
+        } while (sent && held() !== before);
         if (!sent && !await ask.keep()) return 'cancelled';
         await Cloud.signOut();
-        if (!sent) return 'kept';
+        if (!sent || held() !== before || Store.get(CURRENT_KEY)) return 'kept';
         await Store.wipe();
         await Store.remove(Sync.OWNER_KEY);
         return 'done';
@@ -78,6 +84,8 @@ const Account = (function () {
         el('sync-btn').addEventListener('click', e => busy(e.currentTarget, sync));
         el('sign-out-btn').addEventListener('click', e => busy(e.currentTarget, signOut));
         window.addEventListener('online', sync);
+        // login or sign-out in another tab: this one still holds the data and the owner of before
+        window.addEventListener('storage', e => { if (e.key === Sync.OWNER_KEY) location.reload(); });
         document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
         Store.onEdit(sync);
         render();
@@ -121,7 +129,7 @@ const Account = (function () {
         }
         const { state, pulled } = await Sync.request();
         if (pulled) ProgressManager.refresh();
-        if (state === 'ok') Follow.refresh();
+        if (state === 'ok' || state === 'pending') Follow.refresh(); // the server answered
     }
 
     // After a login, or later if the app was closed before the answer. One question at a time.
