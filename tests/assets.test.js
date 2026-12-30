@@ -73,3 +73,8 @@ test('buttons used mid-set are at least 44px', () => {
         assert.ok(Number(rule.match(/\bheight:\s*(\d+)px/)[1]) >= 44, name);
     }
 });
+
+test('end of rest vibrates in the browser, where vibration exists', () => {
+    const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+    assert.match(app, /if \(!NativeTimer\.available\) \{[^}]*navigator\.vibrate\?\.\(/);
+});

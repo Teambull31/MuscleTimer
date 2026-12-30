@@ -268,7 +268,10 @@
     timerDisplay.textContent = '0:00';
     setRingProgress(0);
     disableSelectors(false);
-    if (!NativeTimer.available) await playDoubleBeep(); // on Android the alarm notification rings and vibrates
+    if (!NativeTimer.available) { // on Android the alarm notification rings and vibrates
+      navigator.vibrate?.([200, 100, 200]); // not on iOS: Safari has no vibration
+      await playDoubleBeep();
+    }
     setTimeout(() => {
       timerContainer.classList.remove('finished');
       updateTimerDisplay();
