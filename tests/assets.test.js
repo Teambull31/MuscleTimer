@@ -54,3 +54,7 @@ test('Android backups keep the history but never the login', () => {
         assert.doesNotMatch(rules, /domain="database"/);
     }
 });
+
+test('the notice at the old address points to the real new one', () => {
+    assert.match(html, /href="https:\/\/muscletimer\.teambull31\.workers\.dev\/">Nouvelle adresse</);
+});
