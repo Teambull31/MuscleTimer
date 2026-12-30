@@ -113,3 +113,9 @@ test('the screen is held during the rest and released after it', () => {
     assert.match(app, /wakeLock\?\.request\('screen'\)/);
     assert.equal(app.match(/^    releaseScreen\(\);/gm).length, 4); // cancel and finish, both timers
 });
+
+test('the back button closes the open window', () => {
+    const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+    assert.match(app, /history\.pushState\(\{ sheet: true \}/);
+    assert.match(app, /addEventListener\('popstate'/);
+});

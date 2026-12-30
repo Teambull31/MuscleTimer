@@ -533,6 +533,32 @@
     syncTimers().catch(e => console.error('[RestTimer] sync', e));
   });
 
+  // ---- The phone's "back" closes the open window instead of leaving the app ----
+  const sheets = [...document.querySelectorAll('.modal-overlay, .settings-panel')];
+  const anySheetOpen = () => sheets.some(s => s.classList.contains('open'));
+  let sheetEntry = false, leavingEntry = false;
+  function addSheetEntry() {
+    history.pushState({ sheet: true }, '');
+    sheetEntry = true;
+  }
+  const sheetWatcher = new MutationObserver(() => {
+    if (leavingEntry || anySheetOpen() === sheetEntry) return;
+    if (!sheetEntry) { addSheetEntry(); return; }
+    sheetEntry = false; // closed by its button: take our history entry back
+    leavingEntry = true;
+    history.back();
+  });
+  sheets.forEach(s => sheetWatcher.observe(s, { attributes: true, attributeFilter: ['class'] }));
+  window.addEventListener('popstate', () => {
+    if (leavingEntry) {
+      leavingEntry = false;
+      if (anySheetOpen()) addSheetEntry(); // another one opened meanwhile
+      return;
+    }
+    sheetEntry = false;
+    sheets.forEach(s => s.classList.remove('open'));
+  });
+
   // ---- Toast notifications ----
   function showToast(message, type) {
     type = type || 'info';
