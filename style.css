@@ -2023,6 +2023,7 @@ body.has-bg-image .bg-overlay {
     z-index: 9999;
     border: 1px solid rgba(255, 255, 255, 0.1);
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    width: max-content; /* without it, `left: 50%` squeezes the message into half the screen */
     max-width: 88vw;
     text-align: center;
     pointer-events: none;
