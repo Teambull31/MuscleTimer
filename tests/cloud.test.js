@@ -10,7 +10,7 @@ const FastAbort = Object.create(AbortSignal, { timeout: { value: ms => { const c
 
 // answer({ method, path, query, body }) -> [status, json], or 'silent', or 'cut'
 async function device(answer, { login = true, expires = seconds(3600) } = {}) {
-  const storage = memoryStorage(), calls = [];
+  const storage = memoryStorage(), calls = [], errors = [];
   const part = o => Buffer.from(JSON.stringify(o)).toString('base64url');
   if (login) storage.setItem('muscle-timer-login', JSON.stringify({ access_token: `${part({ alg: 'HS256' })}.${part({ sub: ME, exp: expires })}.x`, refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: expires, user: { id: ME, email: 'sam@example.com' } }));
   const fetch = (url, options = {}) => {
@@ -21,9 +21,9 @@ async function device(answer, { login = true, expires = seconds(3600) } = {}) {
     if (reply === 'silent') return new Promise((_, no) => options.signal?.addEventListener('abort', () => no(options.signal.reason)));
     return Promise.resolve(new Response(reply[1] === undefined ? null : JSON.stringify(reply[1]), { status: reply[0], headers: { 'content-type': 'application/json', 'x-supabase-api-version': '2024-01-01' } }));
   };
-  const app = load(['vendor/supabase.js', 'store.js', 'cloud.js'], { storage, fetch, setTimeout: fast, AbortSignal: FastAbort, console: { ...console, error() { }, warn() { } } });
+  const app = load(['vendor/supabase.js', 'store.js', 'cloud.js'], { storage, fetch, setTimeout: fast, AbortSignal: FastAbort, console: { ...console, error: (...a) => errors.push(a), warn() { } } });
   await app.Store.ready();
-  return Object.assign(app, { calls, storage });
+  return Object.assign(app, { calls, errors, storage });
 }
 const code = c => ({ code: c });
 
@@ -46,8 +46,9 @@ test('one refused row does not hold back the others', async () => {
 
 test('a silent server gives up after one try; no network and server errors are "offline"', async () => {
   for (const reply of ['silent', 'cut', [503, {}]]) {
-    const { Cloud, calls } = await device(() => reply);
+    const { Cloud, calls, errors } = await device(() => reply);
     await assert.rejects(Cloud.list(ME), code('offline'));
+    assert.equal(errors.length, Array.isArray(reply) ? 1 : 0, 'an unexpected answer is logged: a wrong setting would look like a lost network');
     if (reply === 'silent') assert.equal(calls.length, 1);
     await assert.rejects(Cloud.signIn('sam@example.com', 'x'), code('offline'));
   }
