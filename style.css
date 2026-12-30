@@ -2380,6 +2380,18 @@ button:not(:disabled):active {
     scale: .96
 }
 
+/* The chosen level pops once, so the tap is seen without looking closely */
+.rpe-btn.selected,
+.feeling-btn.selected {
+    animation: pop .3s cubic-bezier(.34, 1.56, .64, 1)
+}
+
+@keyframes pop {
+    50% {
+        scale: 1.1
+    }
+}
+
 /* The end-of-rest pulse stops too: the colour, the sound and the vibration still say it */
 @media (prefers-reduced-motion: reduce) {
 

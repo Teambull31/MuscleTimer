@@ -96,3 +96,9 @@ test('grey text stays readable on every theme (WCAG 4.5:1)', () => {
         }
     }
 });
+
+test('motion: the chosen effort level pops', () => {
+    const css = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
+    assert.match(css, /\.rpe-btn\.selected,\s*\.feeling-btn\.selected\s*\{[^}]*animation:\s*pop/);
+    assert.match(css, /@keyframes pop\s*\{/);
+});
