@@ -1,4 +1,4 @@
-const CACHE_NAME = 'muscle-timer-v4.22';
+const CACHE_NAME = 'muscle-timer-v4.23';
 const ASSET_NAMES = ['style.css', 'app.js', 'store.js', 'native.js', 'icons.js', 'motion.js', 'exercises-db.js', 'session.js', 'weights.js', 'progress.js', 'vendor/supabase.js', 'sync.js', 'cloud.js', 'account.js', 'follow.js', 'sw-register.js', 'manifest.json', 'icon-192.svg', 'icon-512.svg', 'icon-180.png', 'floor.svg', 'vendor/chart.umd.js', 'vendor/capacitor.js', 'vendor/inter/inter-latin-opsz-normal.woff2', 'vendor/inter/inter-latin-ext-wght-normal.woff2'];
 const ROOT = self.registration.scope;
 

@@ -41,19 +41,16 @@ var SessionManager = (function () {
         document.getElementById('save-preset-modal').addEventListener('click', function (e) { if (e.target === this) closeSavePresetModal(); });
         document.getElementById('confirm-save-preset').addEventListener('click', confirmSavePreset);
         document.getElementById('preset-name-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') confirmSavePreset(); });
-        var figures = document.getElementById('empty-figures');
-        figures.innerHTML = Icons.figures([]);
         // touching a muscle opens the exercises that work it
-        figures.addEventListener('click', function (e) {
+        document.getElementById('session-figures').addEventListener('click', function (e) {
             var zone = Icons.zoneAt(e);
             if (!zone) return;
-            figures.innerHTML = Icons.figures([zone]);
             document.querySelector('.muscle-chip[data-muscle="' + zone + '"]').click();
             openExerciseModal();
         });
         // an entrance plays once, not each time the tab is shown again
         document.getElementById('exercise-list').addEventListener('animationend', function (e) { e.target.classList.remove('enter', 'new'); });
-        if (sessionExercises.length) renderSession();
+        renderSession();
     }
 
     function buildMuscleFilter() {
@@ -227,20 +224,23 @@ var SessionManager = (function () {
     function renderSession(fresh) {
         persistCurrent();
         var list = document.getElementById('exercise-list');
-        var empty = document.getElementById('session-empty');
         var stats = document.getElementById('session-stats');
         var endBtn = document.getElementById('end-session-btn');
 
-        if (sessionExercises.length === 0) {
+        // the body stays while the session is built: lit, the muscles it already works
+        var started = sessionExercises.length > 0;
+        document.getElementById('session-figures').innerHTML = Icons.figures(sessionExercises.flatMap(function (ex) { return ExercisesDB.zones(ex); }));
+        document.getElementById('session-question').hidden = started;
+        document.getElementById('session-hint').textContent = started ? 'Touche un muscle pour l\'ajouter.' : 'Touche un muscle, ou repars d\'un preset.';
+
+        if (!started) {
             list.innerHTML = '';
-            empty.style.display = '';
             stats.style.display = 'none';
             endBtn.style.display = 'none';
             document.getElementById('save-preset-btn').style.display = 'none';
             document.getElementById('session-notes-wrap').style.display = 'none';
             return;
         }
-        empty.style.display = 'none';
         stats.style.display = '';
         endBtn.style.display = '';
         document.getElementById('save-preset-btn').style.display = '';
