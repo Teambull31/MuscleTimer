@@ -224,8 +224,24 @@
     if (selectedRpe !== null) SessionManager.tagLastSetRpe(selectedRpe);
   }
 
+  // The screen stays on during the rest, where the browser allows it
+  let screenLock = null;
+  async function keepScreenOn() {
+    try {
+      const lock = await navigator.wakeLock?.request('screen');
+      if (!lock) return;
+      if (!isRunning || (screenLock && !screenLock.released)) lock.release();
+      else screenLock = lock;
+    } catch { } // refused (low battery, page hidden): the rest goes on without it
+  }
+  function releaseScreen() {
+    screenLock?.release();
+    screenLock = null;
+  }
+
   function enterRunning() {
     isRunning = true;
+    keepScreenOn();
     timerContainer.classList.add('running');
     timerContainer.classList.remove('finished');
     startText.textContent = 'ANNULER';
@@ -249,6 +265,7 @@
     clearInterval(timerInterval);
     timerInterval = null;
     isRunning = false;
+    releaseScreen();
     timerContainer.classList.remove('running', 'finished');
     startText.textContent = 'DÉMARRER';
     startBtn.classList.remove('cancel');
@@ -260,6 +277,7 @@
     clearInterval(timerInterval);
     timerInterval = null;
     isRunning = false;
+    releaseScreen();
     timerContainer.classList.remove('running');
     timerContainer.classList.add('finished');
     startText.textContent = 'DÉMARRER';
@@ -503,7 +521,9 @@
   }
   NativeTimer.onChange(() => syncTimers().catch(e => console.error('[RestTimer] sync', e)));
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) syncTimers().catch(e => console.error('[RestTimer] sync', e));
+    if (document.hidden) return;
+    if (isRunning) keepScreenOn(); // the browser drops the lock when the page is hidden
+    syncTimers().catch(e => console.error('[RestTimer] sync', e));
   });
 
   // ---- Toast notifications ----
