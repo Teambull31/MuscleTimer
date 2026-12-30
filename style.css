@@ -178,6 +178,7 @@ body.has-bg-image .bg-overlay {
 }
 
 .nav-tab.active svg {
+    animation: pop .3s cubic-bezier(.34, 1.56, .64, 1);
     filter: drop-shadow(0 0 6px var(--accent-glow))
 }
 

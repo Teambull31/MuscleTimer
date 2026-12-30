@@ -102,3 +102,8 @@ test('motion: the chosen effort level pops', () => {
     assert.match(css, /\.rpe-btn\.selected,\s*\.feeling-btn\.selected\s*\{[^}]*animation:\s*pop/);
     assert.match(css, /@keyframes pop\s*\{/);
 });
+
+test('motion: the icon of the tab just opened bounces', () => {
+    const css = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
+    assert.match(css, /\.nav-tab\.active svg\s*\{[^}]*animation:\s*pop/);
+});
