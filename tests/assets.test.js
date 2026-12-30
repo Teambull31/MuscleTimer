@@ -164,3 +164,8 @@ test('motion: the start button signals that it is ready', () => {
     const css = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
     assert.match(css, /\.start-btn:not\(:disabled\)\s*\{[^}]*animation:\s*pop/);
 });
+
+test('on a wide screen the settings button stays beside the app column', () => {
+    const css = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
+    assert.match(css, /right:\s*max\(16px, calc\(50% - 199px\)\)/);
+});
