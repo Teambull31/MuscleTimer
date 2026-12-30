@@ -125,3 +125,10 @@ test('Android back goes back in the app before leaving it', () => {
     assert.match(java, /OnBackPressedCallback/);
     assert.match(java, /canGoBack\(\)/);
 });
+
+test('motion: a personal record is celebrated', () => {
+    const css = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
+    const session = fs.readFileSync(path.join(__dirname, '..', 'session.js'), 'utf8');
+    assert.match(session, /showToast\(prMsg, 'record'\)/);
+    assert.match(css, /\.toast-record\.show\s*\{[^}]*animation:\s*pop/);
+});

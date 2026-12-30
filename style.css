@@ -2393,6 +2393,18 @@ button:not(:disabled):active {
     }
 }
 
+/* A personal record: bigger, golden, and it bounces */
+.toast-record {
+    border: 1px solid #f5c542;
+    font-size: 1rem;
+    font-weight: 700;
+    box-shadow: 0 0 28px rgba(245, 197, 66, .45)
+}
+
+.toast-record.show {
+    animation: pop .5s cubic-bezier(.34, 1.56, .64, 1) 2
+}
+
 /* The end-of-rest pulse stops too: the colour, the sound and the vibration still say it */
 @media (prefers-reduced-motion: reduce) {
 

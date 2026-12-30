@@ -160,7 +160,8 @@ var SessionManager = (function () {
 
         if ((isNewWeightPR || isNewVolumePR) && typeof window.showToast === 'function') {
             var prMsg = isNewWeightPR ? '🏆 Nouveau record de poids !' : '🏆 Nouveau record de volume !';
-            window.showToast(prMsg, 'success');
+            window.showToast(prMsg, 'record');
+            navigator.vibrate?.([80, 60, 80]);
         }
         renderSession();
     }
